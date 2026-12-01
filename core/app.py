@@ -12,6 +12,7 @@ from core.command_router import CommandRouter
 from core.confirmation import ConfirmationService
 from core.dispatch_guard import DispatchGuard
 from core.stt_listener import SpeechListener
+from core.wake_word import WakeWordGate
 from core.metrics import MetricsCollector
 from core.performance import CURRENT_TURN, DISABLED_PERFORMANCE, PerformanceRecorder, TurnTiming
 from core.models import RecognitionResult, TurnEnvelope
@@ -56,6 +57,8 @@ class RavenApp:
         self.speaker = Speaker(settings)
         self.speaker.performance = self.performance
         self.listener = None if text_only else SpeechListener(settings)
+        self.wake_gate = WakeWordGate(getattr(settings, 'wake_word_enabled', False),
+                                      getattr(settings, 'wake_word_window_seconds', 20.0))
         if self.listener is not None:
             self.listener.performance = self.performance
             self.listener.whisper.performance = self.performance
@@ -172,7 +175,9 @@ class RavenApp:
         if self.text_only:
             console_print("Введіть повідомлення. Явний резервний формат: «Команда: <дія>».")
         else:
-            console_print("Говоріть природно — Raven слухає без слова активації.")
+            console_print("Починайте фразу зі слова «Рейвен»; після відповіді можна продовжити без нього."
+                          if self._wake_gate().enabled else
+                          "Говоріть природно — Raven слухає без слова активації.")
             console_print("Прохання без слова Команда аналізує LLM; дії виконуються після підтвердження."
                           if self.settings.natural_actions_enabled else
                           "Звичайна репліка → розмова; «Команда: <дія>» → локальна дія.")
@@ -411,11 +416,18 @@ class RavenApp:
                 if self.web_ui is not None:
                     self.web_ui.publish("response_end")
                 timing.finish()
+                self._wake_gate().touch(time.monotonic())  # розмовне вікно рахується від кінця відповіді
                 SPEECH_SCOPE.reset(speech_token)
                 CURRENT_TURN.reset(token)
                 self.command_queue.task_done()
                 self.command_idle.set()
                 self._notify_native_ui()
+
+    def _wake_gate(self) -> WakeWordGate:
+        gate = getattr(self, 'wake_gate', None)
+        if gate is None:  # застосунок зібрано без __init__ (тести) або без налаштувань
+            gate = self.wake_gate = WakeWordGate(False)
+        return gate
 
     async def _voice_loop(self) -> None:
         while self.running:
@@ -474,7 +486,12 @@ class RavenApp:
                     f"[VOICE/{result.engine} {confidence_label}] "
                     f"{redact_user_text(result.text)}"
                 )
-                repaired_text = result.text
+                repaired_text = self._wake_gate().accept(result.text, time.monotonic())
+                if repaired_text is None:
+                    logger.info('voice_input_discarded reason=no_wake_word engine=%s', result.engine)
+                    continue
+                if not repaired_text:
+                    continue  # лише слово активації: вікно відкрито, чекаємо прохання
                 self.command_idle.clear()
                 if self.web_ui is not None:
                     self.web_ui.publish("user", repaired_text, source="voice")

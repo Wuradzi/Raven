@@ -50,6 +50,8 @@ class Settings:
     language: str = "uk"
     assistant_name: str = "Рейвен"
     confirmation_timeout_seconds: int = 15
+    wake_word_enabled: bool = False  # Слово активації «Рейвен» (вимкнено за замовчуванням).
+    wake_word_window_seconds: float = 20.0  # Розмовне вікно без слова після репліки.
     fuzzy_threshold: int = 85
     stt_model_path: str = "models/vosk-model-small-uk-v3-small"
     stt_backend: str = "auto"
@@ -148,6 +150,7 @@ def default_config(*, fresh: bool = True) -> dict[str, Any]:
         "assistant_name": "Рейвен",
         "confirmation_timeout_seconds": 15,
         "fuzzy_threshold": 85,
+        "wake_word": {"enabled": False, "window_seconds": 20},
         "stt": {
             "backend": "auto",
             "groq_model": "whisper-large-v3-turbo",
@@ -451,6 +454,12 @@ def _validate_timeouts(config: dict[str, Any]) -> None:
         raise ConfigError("stt.whisper.cpu_threads має бути невід'ємним; 0 означає автоматичний вибір")
     if int(config["confirmation_timeout_seconds"]) <= 0:
         raise ConfigError("confirmation_timeout_seconds має бути додатним")
+    wake = config["wake_word"]
+    if type(wake["enabled"]) is not bool:
+        raise ConfigError("wake_word.enabled має бути boolean")
+    if isinstance(wake["window_seconds"], bool) or not isinstance(wake["window_seconds"], (int, float)) \
+            or not 0 <= wake["window_seconds"] <= 300:
+        raise ConfigError("wake_word.window_seconds має бути від 0 до 300")
     if int(config["llm"]["timeout_seconds"]) <= 0:
         raise ConfigError("llm.timeout_seconds має бути додатним")
     if int(config["llm"]["total_timeout_seconds"]) <= 0:
@@ -553,6 +562,8 @@ def load_settings(profile_override: str | None = None, *, read_only=False, root=
         language=config["language"],
         assistant_name=config["assistant_name"],
         confirmation_timeout_seconds=int(config["confirmation_timeout_seconds"]),
+        wake_word_enabled=config["wake_word"]["enabled"],
+        wake_word_window_seconds=float(config["wake_word"]["window_seconds"]),
         fuzzy_threshold=int(config["fuzzy_threshold"]),
         stt_model_path=config["stt"]["model_path"],
         stt_backend=config['stt']['backend'],

@@ -7,6 +7,10 @@
   "assistant_name": "Рейвен",
   "confirmation_timeout_seconds": 15,
   "fuzzy_threshold": 85,
+  "wake_word": {
+    "enabled": false,
+    "window_seconds": 20
+  },
   "stt": {
     "backend": "auto",
     "groq_model": "whisper-large-v3-turbo",
