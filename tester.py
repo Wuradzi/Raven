@@ -2042,23 +2042,8 @@ class WebAnswerChecks(unittest.IsolatedAsyncioTestCase):
             await self.service.answer('Історія двигуна', self.rows, search=search)
             search.search.assert_not_awaited()
 
-    def test_search_repairs_preserve_payload_and_require_command_boundary(self):
-        from core.voice_text import repair_voice_text
+    def test_search_query_strips_leading_particles(self):
         from services.web.intents import search_query
-        cases = {
-            "Команда з найдив інтернетіа рецепт класичного українського брущу.":
-                "Команда знайди в інтернеті рецепт класичного українського брущу.",
-            "Команда знайде і в інтернеті факультати університету":
-                "Команда знайди і в інтернеті факультати університету",
-            "Команда знайти рецепт без цукру": "Команда знайди рецепт без цукру",
-            "Команда знайдив інтернеті ручка": "Команда знайди в інтернеті ручка",
-            "Команда знайдє в інтернеті кулькова ручка": "Команда знайди в інтернеті кулькова ручка",
-            "Команда знайди в інтернеті кілограм яблук": "Команда знайди в інтернеті кілограм яблук",
-        }
-        for raw, expected in cases.items():
-            self.assertEqual(repair_voice_text(raw), expected)
-        raw = "з найдив інтернетіа рецепт"
-        self.assertEqual(repair_voice_text(raw), raw)
         self.assertEqual(search_query("знайди і в інтернеті факультати університету"), "факультати університету")
         self.assertEqual(search_query("знайти рецепт без цукру"), "рецепт без цукру")
 
@@ -2070,28 +2055,6 @@ class WebAnswerChecks(unittest.IsolatedAsyncioTestCase):
             self.assertFalse(preserves_search_intent(source, CommandIntent("web_search", {"query": query})))
         self.assertTrue(preserves_search_intent(source, CommandIntent("web_search", {"query": "Рецепт без цукру на 2 порції."})))
         self.assertFalse(preserves_search_intent(source, object()))
-
-    async def test_observed_search_goes_through_real_router_without_llm_rewrite(self):
-        from core.command_router import CommandRouter
-        from core.processor import CommandProcessor
-        from core.skill_loader import LoadedSkill
-        from core.voice_text import repair_voice_text
-        from skills.web import skill
-        from types import SimpleNamespace
-        from unittest.mock import AsyncMock, Mock
-        web = SimpleNamespace(search=AsyncMock(return_value=[]))
-        llm = SimpleNamespace(interpret_command=AsyncMock(), chat=AsyncMock())
-        services = {"state": {"mode": "chat"}, "web": web}
-        router = CommandRouter([LoadedSkill("web", "", ["знайди"], ["all"], skill, services)])
-        processor = CommandProcessor(SimpleNamespace(command_interpretation_enabled=True), router,
-                                     llm, Mock(), SimpleNamespace(record=Mock()), services)
-        confirm = AsyncMock()
-        phrase = "Команда з найдив інтернетіа рецепт класичного українського брущу"
-        await processor.process(repair_voice_text(phrase), confirm)
-        web.search.assert_awaited_once_with("рецепт класичного українського брущу")
-        llm.interpret_command.assert_not_awaited()
-        llm.chat.assert_not_awaited()
-        confirm.assert_not_awaited()
 
     async def test_synthetic_probe_reader_contract_without_live_api(self):
         from testing.probes.gemini import check_web_summary

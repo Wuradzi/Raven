@@ -432,7 +432,7 @@ tool-free fallback після невдалого refinement. `capture_truncated`
 allow_actions=False; index 5 — incomplete_input, без нього False.
 timing=None/відсутній → app створює TurnTiming на dispatch. Engine і
 capture_truncated окремими полями в queue не передаються; PCM далі не йде.
-repair_voice_text виконується перед enqueue лише якщо fragmented=False.
+Ручного виправлення тексту STT перед enqueue немає (`core/voice_text.py` прибрано 01.12.2026).
 
 _command_loop перевіряє voice confidence перед process. Для explicit local
 prefix/pentest/selection використовує command threshold; для інших реплік —

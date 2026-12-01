@@ -8,7 +8,6 @@ from core.confirmation import ConfirmationService
 from core.app import RavenApp
 from core.models import RecognitionResult, SkillResult
 from core.processor import CommandProcessor
-from core.voice_text import repair_voice_text
 from services.apps.controller import ApplicationController
 from skills.apps import skill as apps_skill
 from skills.conversation import skill as conversation_skill
@@ -839,58 +838,6 @@ class AppCommandLoopTests(unittest.IsolatedAsyncioTestCase):
         app.speaker.wait_until_idle.assert_awaited_once()
 
 class SkillIntentTests(unittest.IsolatedAsyncioTestCase):
-    def test_voice_text_repairs_observed_vosk_errors(self):
-        self.assertEqual(
-            repair_voice_text("команда під край голограм"),
-            "команда відкрий телеграм",
-        )
-        self.assertEqual(
-            repair_voice_text("команда відкритого грам"),
-            "команда відкрий телеграм",
-        )
-        self.assertEqual(
-            repair_voice_text("команда відкриє браузер"),
-            "команда відкрий браузер",
-        )
-        self.assertEqual(
-            repair_voice_text("Команда відкрив браузер."),
-            "Команда відкрий браузер.",
-        )
-        self.assertEqual(
-            repair_voice_text("команда замовкне"),
-            "команда замовкни",
-        )
-        self.assertEqual(
-            repair_voice_text("команда знайде в браузері лента ру"),
-            "команда знайди в браузері лента ру",
-        )
-        self.assertEqual(
-            repair_voice_text("команда від хром"),
-            "команда відкрий хром",
-        )
-
-    def test_voice_repair_does_not_manufacture_command_permission(self):
-        self.assertEqual(
-            repair_voice_text("командах відкрий браузер"),
-            "командах відкрий браузер",
-        )
-        self.assertEqual(
-            repair_voice_text("відкриє браузер"),
-            "відкриє браузер",
-        )
-        self.assertEqual(
-            repair_voice_text("Відкрей браузер."),
-            "Відкрей браузер.",
-        )
-        self.assertEqual(
-            repair_voice_text("Команда від Kray, браузер."),
-            "Команда відкрий браузер.",
-        )
-        self.assertEqual(
-            repair_voice_text("банда відкриють браузер"),
-            "банда відкриють браузер",
-        )
-
     def test_embedded_open_word_is_not_an_app_command(self):
         self.assertFalse(
             apps_skill.can_handle(

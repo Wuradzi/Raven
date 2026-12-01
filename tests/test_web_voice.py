@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, Mock
 from core.command_router import CommandRouter
 from core.processor import CommandProcessor
 from core.skill_loader import LoadedSkill
-from core.voice_text import repair_voice_text
 from services.web.intents import weather_request
 from services.web.search import WebSearchService
 from services.web.weather import WeatherService
@@ -50,7 +49,6 @@ class WeatherVoiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_observed_voice_and_typed_forms_reach_weather_not_search(self):
         phrases = [
-            "Команда знайдеє походу в Лучку.",
             "Команда, знайди погоду влучку.",
             "Команда знайди в інтернеті прогноз погоди в місті Луцьк",
             "Команда: яка погода в м. Луцьк?",
@@ -59,7 +57,7 @@ class WeatherVoiceTests(unittest.IsolatedAsyncioTestCase):
         for phrase in phrases:
             with self.subTest(phrase=phrase):
                 result = await self.processor.process(
-                    repair_voice_text(phrase), AsyncMock(), "voice"
+                    phrase, AsyncMock(), "voice"
                 )
                 self.assertEqual(result.data["command_type"], "weather")
                 self.assertIn("Луцьк", result.response)

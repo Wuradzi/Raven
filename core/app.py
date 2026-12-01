@@ -22,7 +22,6 @@ from core.security import redact_user_text, scrub_sensitive_environment
 from core.skill_loader import SkillLoader
 from core.task_context import TaskContext
 from core.speak import SPEECH_SCOPE, Speaker
-from core.voice_text import repair_voice_text
 from services.apps.controller import ApplicationController
 from services.apps.indexer import ApplicationIndexer
 from services.apps.workplace import CANCEL_WORKPLACE, WorkplaceAgent
@@ -475,16 +474,7 @@ class RavenApp:
                     f"[VOICE/{result.engine} {confidence_label}] "
                     f"{redact_user_text(result.text)}"
                 )
-                repaired_text = result.text if result.fragmented else repair_voice_text(
-                    result.text,
-                    self.services["state"].get("mode", "chat"),
-                )
-                if repaired_text != result.text:
-                    print(
-                        "[VOICE REPAIR] "
-                        f"{redact_user_text(result.text)} → "
-                        f"{redact_user_text(repaired_text)}"
-                    )
+                repaired_text = result.text
                 self.command_idle.clear()
                 if self.web_ui is not None:
                     self.web_ui.publish("user", repaired_text, source="voice")
