@@ -2334,8 +2334,8 @@
    ]
   ],
   "reliable|natural=True|chat|action_open": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Відкрити програму «Notepad»?",
    [],
    false,
    [],
@@ -2351,8 +2351,8 @@
    ]
   ],
   "reliable|natural=True|chat|action_find": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Знайти файли «звіт», тип будь-який?",
    [],
    false,
    [],
@@ -2368,8 +2368,8 @@
    ]
   ],
   "reliable|natural=True|chat|action_window": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Згорнути вікно «Notepad»?",
    [],
    false,
    [],
@@ -2402,8 +2402,8 @@
    ]
   ],
   "reliable|natural=True|chat|action_close": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Закрити вікно «Notepad»?",
    [],
    false,
    [],
@@ -20903,8 +20903,8 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_open": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Відкрити програму «Notepad»?",
    [],
    false,
    [],
@@ -20920,8 +20920,8 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_find": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Знайти файли «звіт», тип будь-який?",
    [],
    false,
    [],
@@ -20937,8 +20937,8 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_window": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Згорнути вікно «Notepad»?",
    [],
    false,
    [],
@@ -20971,8 +20971,8 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_close": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Закрити вікно «Notepad»?",
    [],
    false,
    [],
@@ -24424,8 +24424,8 @@
    ]
   ],
   "text|natural=True|chat|action_open": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Відкрити програму «Notepad»?",
    [],
    false,
    [],
@@ -24441,8 +24441,8 @@
    ]
   ],
   "text|natural=True|chat|action_find": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Знайти файли «звіт», тип будь-який?",
    [],
    false,
    [],
@@ -24458,8 +24458,8 @@
    ]
   ],
   "text|natural=True|chat|action_window": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Згорнути вікно «Notepad»?",
    [],
    false,
    [],
@@ -24492,8 +24492,8 @@
    ]
   ],
   "text|natural=True|chat|action_close": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "action_offer",
+   "Закрити вікно «Notepad»?",
    [],
    false,
    [],

@@ -11,7 +11,7 @@ import time
 from core.command_intent import (CommandIntent, InvalidIntent, MULTI_ACTION, SENSITIVE_REQUEST,
                                  original_search_intent, preserves_search_intent, validate_intent)
 from core.security import redact_user_text
-from core.natural_turn import direct_request, application_name_reply, request_scope
+from core.natural_turn import direct_request, framed_as_non_request, application_name_reply, request_scope
 from core.dialogue_decision import DecisionKind
 from core.action_proposal import PendingActionProposal, acceptance_matches, PROPOSABLE
 
@@ -36,6 +36,9 @@ class ActionPermission:
 # search announces its exact query; weather and open_app run directly.
 # Інструменти без змін стану й даних: за сумніву лишається питання, а не відмова.
 OFFER_ON_DOUBT = frozenset({'media_control'})
+# Модель вважає фразу проханням, але вона не починається з дієслова зі списку: не відмовляємо
+# і не виконуємо, а питаємо коротко (лише без заперечення, умови, цитати, переказу).
+MODEL_INTENT_OFFER = frozenset({'open_app', 'window_control', 'weather', 'find_files'})
 OFFER_VERBS = {
     'web_search': r'знайд|знайт|пошук|шука',
     'find_files': r'знайд|знайт|пошук|шука|файл',
@@ -88,12 +91,19 @@ def _permission(decision, outcome, intent=None, response='', route='direct'):
     return ActionPermission(outcome, intent, response, decision.turn_id, route)
 
 
+def _model_offer_allowed(intent, request):
+    """Питання замість відмови лише для змістовної фрази: не «так/ні/відміна» і без заперечення."""
+    return (intent.tool in MODEL_INTENT_OFFER and len(request.split()) >= 2
+            and not framed_as_non_request(request))
+
+
 def _unsure_request(decision, intent, request, text, pending, scoped):
     """None для прямого прохання; інакше уточнення або, для OFFER_ON_DOUBT, коротке питання."""
     if intent is not None and (direct_request(request, intent.tool) or scoped
                                or (pending and application_name_reply(text) is not None)):
         return None
-    if intent is not None and intent.tool in OFFER_ON_DOUBT:
+    if intent is not None and (intent.tool in OFFER_ON_DOUBT
+                                or _model_offer_allowed(intent, request)):
         # Розмовна форма: модель зрозуміла прохання, але локальний фільтр не певен. Не відмовляємо
         # й не виконуємо: процесор запитає коротке підтвердження (route='offer').
         return ActionPermission(PolicyOutcome.CLARIFY, intent, '', decision.turn_id, 'offer')

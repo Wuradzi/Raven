@@ -184,7 +184,10 @@ class UnscoredGroqPathTests(_ProcessorCase):
                 self.model("action", tool=tool, **arguments)
                 result = await self.run_turn(text)
                 self.execute.assert_not_awaited()
-                self.assertEqual(result.data["command_type"], "intent_clarification")
+                # 01.12.2026: модель вважає фразу проханням, але вона не пряма: лише питання,
+                # без виконання; заперечення, пошук і «Так» лишаються блокованими.
+                expected = "action_offer" if text == "Я працював у браузері" else "intent_clarification"
+                self.assertEqual(result.data["command_type"], expected)
 
 
 if __name__ == "__main__":

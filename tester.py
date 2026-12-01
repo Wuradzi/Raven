@@ -3515,7 +3515,9 @@ class NaturalTurnChecks(unittest.IsolatedAsyncioTestCase):
         confirm = AsyncMock()
         for text in ("Я працював у браузері", "Не відкривай браузер", "так"):
             result = await processor.process(text, confirm, "text")
-            self.assertEqual(result.data["command_type"], "intent_clarification")
+            # 01.12.2026: непряма фраза з ACTION моделі дає лише питання, без виконання.
+            expected = "action_offer" if text == "Я працював у браузері" else "intent_clarification"
+            self.assertEqual(result.data["command_type"], expected)
         confirm.assert_not_awaited()
         processor.services["apps"].open_default_browser.assert_not_called()
 

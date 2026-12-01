@@ -320,6 +320,23 @@ def window_request(text):
             "віднови": "restore", "відновити": "restore"}[match[1].lower()], name.strip()
 
 
+_NEGATIVE_FRAMING = re.compile(
+    r"\b(?:не|ні|якщо|уяви|сказав|сказала|написав|написала|цитата|приклад|скажи|переклади)\b")
+
+
+def framed_as_non_request(text):
+    """Negative guard only (no verb list): negation, condition, quote, reported speech, secrets.
+
+    Model understanding decides WHAT the user wants; this only vetoes phrasing that is
+    clearly not a request. Used for the confirmation-first route, never to allow an action.
+    """
+    if (not isinstance(text, str) or not 1 <= len(text) <= 600 or not text.isprintable()
+            or redact_user_text(text) != text or SENSITIVE_REQUEST.search(text)
+            or MULTI_ACTION.search(text) or any(char in text for char in '"«»“”`')):
+        return True
+    return bool(_NEGATIVE_FRAMING.search(" ".join(re.findall(r"[\w'’]+", request_lead(text).casefold()))))
+
+
 def direct_request(text, tool):
     """Conservative local gate before confirmation; not voice/speaker authentication."""
     if (not isinstance(text, str) or not 1 <= len(text) <= 600 or not text.isprintable()
@@ -329,7 +346,7 @@ def direct_request(text, tool):
     value = " ".join(re.findall(r"[\w'’]+", request_lead(text).casefold()))
     if tool == "workplace_retry" and value in {"повтори тільки те що не вдалося", "повтори те що не вдалося"}:
         return True
-    if re.search(r"\b(?:не|ні|якщо|уяви|сказав|сказала|написав|написала|цитата|приклад|скажи|переклади)\b", value):
+    if _NEGATIVE_FRAMING.search(value):
         return False
     # Explicit first-person request addressed to the assistant, not a story
     # about somebody else's wishes. Keep the original text/arguments intact.
