@@ -82,6 +82,9 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe install.py --profile desktop
 ```
 
+Те саме одним скриптом (venv, залежності, `config.json` із прикладу; без ключів і системних змін):
+`powershell -ExecutionPolicy Bypass -File scripts\install_windows.ps1` (`-CheckOnly` — лише перевірка).
+
 Потім виконайте [повну інструкцію встановлення Windows](docs/WINDOWS_SETUP.md):
 
 1. Установіть український **SAPI-голос** для озвучення, не NVDA-addon.
@@ -126,6 +129,8 @@ bash scripts/run_macos.sh --text-only
 
 ## 5. Raspberry Pi та Linux
 
+Скрипт `bash scripts/install_linux.sh [--profile desktop|edge|raspberry_pi] [--check-only]` створює venv,
+встановлює залежності й `config.json`; системні пакети (`python3-venv`, `libportaudio2`) лише перевіряє й друкує команду `apt`, `sudo` не виконує.
 Почніть з [окремої інструкції Linux/ARM64](docs/LINUX_RUNTIME.md):
 вона містить системні передумови, встановлення, обмеження і hardware checklist.
 
