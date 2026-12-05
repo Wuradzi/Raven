@@ -52,6 +52,8 @@ class UIBridge:
         action = data.get("action")
         if action in CONTROL_ACTIONS:
             return await self.app.web_control(action, data)
+        if action == "tts_voice":
+            return await self.app.save_tts_voice(data)
         if action != "message":
             return 400, {"error": "Невідома дія."}
         text = data.get("text")

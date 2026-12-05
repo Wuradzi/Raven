@@ -1,0 +1,3 @@
+# Необов'язковий локальний нейронний голос Piper (docs/CONFIGURATION.md, розділ tts.engine).
+# Голос завантажується окремо: python tools/download_piper_voice.py lada
+piper-tts>=1.3

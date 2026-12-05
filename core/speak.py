@@ -60,6 +60,8 @@ class Speaker:
         self._waveform = []
         self._playback = threading.Event()
         self._event_loop = None
+        self._piper = None
+        self._piper_failed = False
 
     @property
     def playback_active(self) -> bool:
@@ -239,8 +241,46 @@ class Speaker:
                     break
         return self._engine
 
+    def _speak_piper(self, text: str) -> bool:
+        """True, якщо фразу озвучено Piper; False — використати системний голос (збій лише в журнал)."""
+        if getattr(self.settings, 'tts_engine', 'system') != 'piper' or self._piper_failed:
+            return False
+        try:
+            from services.tts.piper_voice import PiperSynth
+            with self._lock:
+                if self._closing or self._stop_requested.is_set():
+                    return True
+                if self._piper is None:
+                    self._piper = PiperSynth(self.settings.paths.models_dir)
+                key = self.settings.tts_piper_voice
+                speed = float(getattr(self.settings, 'tts_piper_speed', 1.0))
+                path = self.cache.path_for(text, f'piper:{key}', int(speed * 100))
+                if not self._is_valid_wav(path):
+                    path.unlink(missing_ok=True)
+                    started = time.perf_counter()
+                    self._piper.synthesize(key, text, path, speed)
+                    logger.info('Piper chunk ready in %.3f s (%s characters)', time.perf_counter() - started, len(text))
+                if self._closing or self._stop_requested.is_set():
+                    return True
+                if not self._is_valid_wav(path):
+                    path.unlink(missing_ok=True)
+                    raise RuntimeError('Piper створив порожній WAV-файл')
+                self._play_wav(path)
+                return True
+        except Exception:
+            if not getattr(self.settings, 'tts_piper_fallback', True):
+                # Користувач хоче лише Piper: фраза не озвучується, системний голос не вмикається.
+                logger.exception('Piper TTS failed; the system voice is disabled (fallback_to_system=false)')
+                return True
+            # Без повторних спроб на кожній фразі: далі до кінця сеансу системний голос.
+            self._piper_failed = True
+            logger.exception('Piper TTS failed; using the system voice for this session')
+            return False
+
     def _speak_sync(self, text: str) -> None:
         try:
+            if self._speak_piper(text):
+                return
             if self.platform.os == 'Linux':
                 with self._lock:
                     self.platform.speech(self, text, None)

@@ -470,6 +470,16 @@ class RavenWindow(QMainWindow):
         self.backend.currentIndexChanged.connect(self.update_controls)
         self.consent.toggled.connect(self.update_controls)
         body.addWidget(self.save_stt)
+        body.addWidget(label('Голос озвучення після перезапуску'))
+        self.voice_choice = QComboBox()
+        self.voice_choice.addItem('Системний голос', 'system')
+        body.addWidget(self.voice_choice)
+        self.voice_status = label()
+        body.addWidget(self.voice_status)
+        self.save_voice = button('Зберегти голос', 'secondary', 'Зберегти голос озвучення для наступного запуску')
+        self.save_voice.clicked.connect(lambda: self.emit_action('tts_voice', voice=self.voice_choice.currentData()))
+        self.voice_choice.currentIndexChanged.connect(self.update_voice_controls)
+        body.addWidget(self.save_voice)
         self.lights = QCheckBox('Пульсація емблеми під час мовлення')
         self.lights.setChecked(self.settings_store.value('lights', True, type=bool))
         self.lights.toggled.connect(self.light_preference)
@@ -481,6 +491,28 @@ class RavenWindow(QMainWindow):
         close = button('Закрити', 'secondary', 'Закрити налаштування')
         close.clicked.connect(self.dialog.close)
         body.addWidget(close)
+
+    def refresh_voice_choice(self):
+        options = self.state.get('tts_options') or []
+        if [self.voice_choice.itemData(i) for i in range(self.voice_choice.count())] != [o['value'] for o in options] and options:
+            self.voice_choice.blockSignals(True)
+            self.voice_choice.clear()
+            for option in options:
+                self.voice_choice.addItem(option['label'] + ('' if option['ready'] else ' · недоступно'), option['value'])
+            self.voice_choice.setCurrentIndex(max(0, self.voice_choice.findData(self.state.get('tts_saved', 'system'))))
+            self.voice_choice.blockSignals(False)
+        failed = ' Piper не запустився, працює системний голос.' if self.state.get('tts_piper_failed') else ''
+        self.voice_status.setText(f"Зараз: {self.state.get('tts_active', '—')}. Збережено: {self.state.get('tts_saved', '—')}."
+                                  + (' Потрібен перезапуск.' if self.state.get('tts_restart_required') else '') + failed)
+        self.update_voice_controls()
+
+    def update_voice_controls(self):
+        options = {o['value']: o for o in self.state.get('tts_options') or []}
+        chosen = options.get(self.voice_choice.currentData())
+        ready = self.ready and not self.closing and not self.core_done
+        self.save_voice.setEnabled(ready and chosen is not None and chosen['ready'])
+        self.save_voice.setToolTip(chosen['reason'] if chosen is not None and not chosen['ready'] else
+                                   'Зберегти голос озвучення для наступного запуску')
 
     def light_preference(self, enabled):
         self.settings_store.setValue('lights', enabled)
@@ -694,6 +726,7 @@ class RavenWindow(QMainWindow):
             self._stt_initialized = True
         self.stt_status.setText(f"Зараз: {self.state.get('stt_active', '—')}. Збережено: {self.state.get('stt_saved', '—')}."
                                + (' Потрібен перезапуск.' if self.state.get('stt_restart_required') else ''))
+        self.refresh_voice_choice()
         task = self.state.get('task') or {}
         self.task_box.setVisible(self.task_visible(task) and not (
             self.state.get('confirmation') and task.get('status') == 'awaiting_confirmation'))

@@ -757,7 +757,7 @@ class RavenApp:
         task = self._task_progress().current()
         stt_profile = getattr(self.listener, 'profile', None)
         stt_active = 'groq' if getattr(stt_profile, 'backend', None) == 'groq' else 'local'
-        return {"status": status, "microphone": self.microphone_enabled,
+        return {**self._tts_state(), "status": status, "microphone": self.microphone_enabled,
                 "stt_active": stt_active if self.listener is not None else 'disabled',
                 "stt_saved": getattr(self, '_stt_saved_selection', stt_active),
                 "stt_restart_required": hasattr(self, '_stt_saved_selection') and self._stt_saved_selection != stt_active,
@@ -773,6 +773,40 @@ class RavenApp:
                 "tts_playback": self.speaker.playback_active,
                 "tts_glow": self.speaker.glow_state(),
                 "journal": list(getattr(self.processor, "action_journal", ()))}
+
+    def _tts_state(self):
+        """Активний і збережений голос озвучення та готовність варіантів (кеш 10 с: перевірка файлів)."""
+        from services.tts.piper_voice import VOICES, readiness
+        now = time.monotonic()
+        cached = getattr(self, '_tts_options_cache', None)
+        if cached is None or now - cached[0] > 10:
+            options = [{'value': 'system', 'label': 'Системний голос', 'ready': True, 'reason': ''}]
+            for key, info in VOICES.items():
+                ready, reason = readiness(self.settings.paths.models_dir, key)
+                options.append({'value': key, 'label': 'Piper · ' + info.label, 'ready': ready,
+                                'reason': '' if ready else reason})
+            cached = self._tts_options_cache = (now, options)
+        engine = getattr(self.settings, 'tts_engine', 'system')
+        failed = getattr(self.speaker, '_piper_failed', False)
+        active = self.settings.tts_piper_voice if engine == 'piper' and not failed else 'system'
+        saved = getattr(self, '_tts_saved', 'system' if engine != 'piper' else self.settings.tts_piper_voice)
+        return {'tts_options': cached[1], 'tts_active': active, 'tts_saved': saved,
+                'tts_restart_required': saved != active, 'tts_piper_failed': failed}
+
+    async def save_tts_voice(self, data):
+        """Дія вікна `tts_voice`: зберегти вибір голосу для наступного запуску."""
+        from services.tts.selection import save_voice_choice
+        try:
+            save_voice_choice(self.settings, data.get('voice'))
+        except ValueError:
+            return 400, {'error': 'Оберіть системний голос або один із голосів Piper.'}
+        except RuntimeError as exc:
+            return 400, {'error': str(exc)}
+        except (OSError, TypeError, KeyError):
+            return 400, {'error': 'Не вдалося зберегти голос. Перевірте config.json.'}
+        self._tts_saved = data['voice']
+        self._tts_options_cache = None
+        return 200, {'ok': True, 'message': 'Голос збережено. Перезапустіть Raven, щоб застосувати його.'}
 
     async def web_control(self, action, data):
         if action == 'stt_backend':

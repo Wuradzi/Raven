@@ -102,6 +102,10 @@ class Settings:
     tts_voice_hint: str = "Volodymyr"
     tts_rate: int = 185
     tts_volume: float = 1.0
+    tts_engine: str = "system"  # "system" (SAPI/say/RHVoice) або "piper" (локальний нейронний голос).
+    tts_piper_voice: str = "lada"
+    tts_piper_speed: float = 1.0
+    tts_piper_fallback: bool = True  # false: за збою Piper мовчати, а не говорити системним голосом.
     llm_order: list[str] = field(default_factory=lambda: [
         "gemini", "groq", "openai", "anthropic", "ollama"
     ])
@@ -203,6 +207,8 @@ def default_config(*, fresh: bool = True) -> dict[str, Any]:
             "rate": 185,
             "volume": 1.0,
             "output_device": None,
+            "engine": "system",
+            "piper": {"voice": "lada", "speed": 1.0, "fallback_to_system": True},
         },
         "llm": {
             "order": ["gemini", "groq", "openai", "anthropic", "ollama"],
@@ -495,6 +501,17 @@ def _validate_audio_devices(config: dict[str, Any]) -> None:
     value = config["tts"].get("output_device")
     if value is not None and not isinstance(value, int):
         raise ConfigError("tts.output_device має бути числом або null")
+    from services.tts.piper_voice import VOICES
+    if config["tts"]["engine"] not in ("system", "piper"):
+        raise ConfigError('tts.engine має бути "system" або "piper"')
+    piper = config["tts"]["piper"]
+    if piper["voice"] not in VOICES:
+        raise ConfigError("tts.piper.voice має бути одним із: " + ", ".join(sorted(VOICES)))
+    speed = piper["speed"]
+    if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not 0.5 <= speed <= 2.0:
+        raise ConfigError("tts.piper.speed має бути від 0.5 до 2.0")
+    if type(piper["fallback_to_system"]) is not bool:
+        raise ConfigError("tts.piper.fallback_to_system має бути boolean")
 
 
 def _validate_file_search(config: dict[str, Any]) -> None:
@@ -625,6 +642,10 @@ def load_settings(profile_override: str | None = None, *, read_only=False, root=
         tts_voice_hint=config["tts"]["voice_hint"],
         tts_rate=int(config["tts"]["rate"]),
         tts_volume=float(config["tts"]["volume"]),
+        tts_engine=config["tts"]["engine"],
+        tts_piper_voice=config["tts"]["piper"]["voice"],
+        tts_piper_speed=float(config["tts"]["piper"]["speed"]),
+        tts_piper_fallback=config["tts"]["piper"]["fallback_to_system"],
         llm_order=list(config["llm"]["order"]),
         llm_models=dict(config["llm"]["models"]),
         llm_timeout_seconds=int(config["llm"]["timeout_seconds"]),

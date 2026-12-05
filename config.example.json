@@ -66,7 +66,13 @@
     "voice_hint": "Volodymyr",
     "rate": 185,
     "volume": 1.0,
-    "output_device": null
+    "output_device": null,
+    "engine": "system",
+    "piper": {
+      "voice": "lada",
+      "speed": 1.0,
+      "fallback_to_system": true
+    }
   },
   "llm": {
     "order": [
