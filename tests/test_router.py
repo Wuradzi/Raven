@@ -8,7 +8,7 @@ class FakeSkill:
     name = "test"
     description = ""
     triggers = ["відкрий браузер"]
-    platforms = ["windows", "linux"]
+    platforms = ["all"]
 
     async def can_handle(self, command):
         return True

@@ -61,6 +61,7 @@ class AudioBackendTests(unittest.TestCase):
         listener._get_model.assert_not_called()
 
     def test_primary_timeout_drains_once_without_late_dispatch(self):
+        self.settings.stt_backend = 'faster-whisper'  # auto на macOS обирає sherpa-onnx, а тест мокає whisper
         listener = self.listener()
         listener.settings.stt_primary_timeout_ms = 20
         finished, release = threading.Event(), threading.Event()
