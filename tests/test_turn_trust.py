@@ -18,7 +18,7 @@ class TrustLevelTests(unittest.TestCase):
     def test_every_matrix_trust_maps_to_one_level(self):
         expected = {"reliable": TrustLevel.SCORED, "not_eligible": TrustLevel.SCORED,
                     "unreliable": TrustLevel.DAMAGED, "truncated": TrustLevel.DAMAGED,
-                    "incomplete": TrustLevel.DAMAGED, "unscored_groq": TrustLevel.UNSCORED_CLEAN}
+                    "incomplete": TrustLevel.DAMAGED, "unscored_groq": TrustLevel.SCORED}
         for trust, level in expected.items():
             with self.subTest(trust=trust):
                 self.assertIs(gate(trust).trust, level)
@@ -26,11 +26,9 @@ class TrustLevelTests(unittest.TestCase):
     def test_unscored_groq_is_never_scored_or_eligible(self):
         unscored = gate("unscored_groq")
         self.assertFalse(unscored.allow_actions)
-        self.assertTrue(unscored.may_select_offer)
+        self.assertFalse(unscored.explicit_local_request)
         damaged = gate("unscored_groq", capture_truncated=True)
         self.assertIs(damaged.trust, TrustLevel.DAMAGED)
-        self.assertFalse(damaged.may_select_offer)
-        self.assertFalse(damaged.groq_candidate(True))
 
     def test_text_callers_and_caller_veto(self):
         self.assertIs(TurnGate.evaluate(None, True, False).trust, TrustLevel.SCORED)
@@ -38,8 +36,8 @@ class TrustLevelTests(unittest.TestCase):
         base = TurnEnvelope(turn_id="t", session_id="t", source="voice", text="x", transcript="x",
                             stt_engine="vosk", confidence=0.95)
         vetoed = TurnGate.evaluate(replace(base, **TRUST["unscored_groq"]), False, False)
-        self.assertFalse(vetoed.may_select_offer)
-        self.assertFalse(vetoed.groq_candidate(True))
+        self.assertFalse(vetoed.allow_actions)
+        self.assertFalse(vetoed.explicit_local_request)
 
     def test_lexical_fragment_only_for_unscored_cut_off_text(self):
         self.assertTrue(gate("unscored_groq", utterance_incomplete=True).lexical_fragment)

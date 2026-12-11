@@ -197,6 +197,7 @@ class RavenApp:
         tasks = [
             asyncio.create_task(self._command_loop(), name="commands"),
             asyncio.create_task(self._reminder_loop(), name="reminders"),
+            asyncio.create_task(self._barge_in_loop(), name="barge-in"),
             asyncio.create_task(
                 self._initialize_backends(),
                 name="backend-initialization",
@@ -302,7 +303,7 @@ class RavenApp:
             self._dispatch_guard = DispatchGuard()
         turn_id = self._dispatch_guard.issue()
         flags = RecognitionPolicy.turn_flags(recognition) if recognition is not None else {}
-        if recognition is not None and getattr(getattr(self, 'settings', None), 'stt_groq_trusted', False):
+        if recognition is not None:  # рішення 12.11.2026: чистий Groq довірений (опцію вимкнення прибрано)
             flags = RecognitionPolicy.groq_trusted_flags(recognition, flags)
         turn = TurnEnvelope(
             turn_id=turn_id, session_id=self._dispatch_guard.session_id,
@@ -423,6 +424,36 @@ class RavenApp:
                 self.command_queue.task_done()
                 self.command_idle.set()
                 self._notify_native_ui()
+
+    async def _barge_in_loop(self) -> None:
+        """Голосове «Рейвен, стоп» під час озвучення (`barge_in.enabled`); результат детектора не входить
+        у конвеєр ходу, а лише зупиняє озвучення та відповідь-розмову (core/barge_in.py)."""
+        if not getattr(self.settings, 'barge_in_enabled', False) or getattr(self, 'text_only', False):
+            return
+        from core.barge_in import BargeInMonitor
+        loop = asyncio.get_running_loop()
+        monitor = BargeInMonitor(
+            self.settings.paths.project_root / self.settings.stt_model_path,
+            device=self.settings.input_device, sample_rate=self.settings.stt_sample_rate,
+            on_stop=lambda: loop.call_soon_threadsafe(lambda: asyncio.ensure_future(self._barge_in_stop())))
+        if not monitor.available:
+            logger.warning("barge_in: немає моделі Vosk (%s); запустіть tools/download_vosk_model.py", monitor.model_path)
+            return
+        try:
+            while self.running:
+                wanted = self.microphone_enabled and self.speaker.busy
+                if wanted and not monitor.running:
+                    monitor.start()
+                elif not wanted and monitor.running:
+                    await asyncio.to_thread(monitor.stop)
+                await asyncio.sleep(0.1)
+        finally:
+            await asyncio.to_thread(monitor.stop)
+
+    async def _barge_in_stop(self) -> None:
+        """Лише озвучення й чат-відповідь; локальні дії та підтвердження не скасовуються."""
+        await self.speaker.stop()
+        self.processor.interrupt_conversation(discard_proposal=True)
 
     def _touch_wake_after_speech(self) -> None:
         """Розмовне вікно рахується від КІНЦЯ озвучення, а не від його початку (живий тест 11.12.2026:

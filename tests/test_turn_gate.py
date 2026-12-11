@@ -22,24 +22,20 @@ def legacy(turn, allow_actions, incomplete_input, stop_phrase, natural):
         incomplete_input = incomplete_input or turn.clarification_required
     reliable = not incomplete_input and (turn is None or not (
         turn.recognition_unreliable or turn.capture_truncated or turn.utterance_incomplete))
-    permitted = caller and reliable and (allow_actions or (
-        turn is not None and turn.stt_engine == "groq" and not turn.confidence_available))
+    # Обмежений шлях Groq без довіри видалено 11.12.2026: дозвіл лише з allow_actions.
+    permitted = caller and reliable and allow_actions
     proposal = allow_actions and not incomplete_input and not (
         turn is not None and (turn.recognition_unreliable or turn.capture_truncated
                               or turn.utterance_incomplete))
     outcome = turn_permission(allow_actions, incomplete_input,
                               stop=stop_phrase and (turn is None or turn.confidence_available))
-    groq = bool(caller and turn is not None and turn.source == "voice"
-                and turn.stt_engine == "groq" and not turn.confidence_available
-                and not turn.recognition_unreliable and not turn.capture_truncated
-                and not turn.utterance_incomplete and not incomplete_input and natural)
-    return permitted, proposal, outcome, groq, incomplete_input
+    return permitted, proposal, outcome, incomplete_input
 
 
 def modern(turn, allow_actions, incomplete_input, stop_phrase, natural):
     gate = TurnGate.evaluate(turn, allow_actions, incomplete_input)
     return (gate.explicit_local_request, gate.proposal_quality,
-            gate.outcome(stop_phrase=stop_phrase), gate.groq_candidate(natural), gate.incomplete)
+            gate.outcome(stop_phrase=stop_phrase), gate.incomplete)
 
 
 class TurnGateEquivalenceTests(unittest.TestCase):
@@ -64,7 +60,8 @@ class TurnGateEquivalenceTests(unittest.TestCase):
         gate = TurnGate.evaluate(turn, True, False)
         self.assertFalse(gate.allow_actions)
         self.assertFalse(gate.proposal_quality)
-        self.assertTrue(gate.explicit_local_request)
+        # Без явної довіри stt-шару Groq без confidence не отримує навіть локальних запитів.
+        self.assertFalse(gate.explicit_local_request)
 
 
 if __name__ == "__main__":

@@ -20069,11 +20069,9 @@
    "Марс — четверта планета.",
    [],
    false,
+   [],
    [
-    "Марс — четверта планета."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20088,11 +20086,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20107,11 +20103,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20126,11 +20120,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20147,7 +20139,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20162,11 +20154,9 @@
    "Цю дію не підтримує поточний каталог команд.",
    [],
    false,
+   [],
    [
-    "Цю дію не підтримує поточний каталог команд."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20181,11 +20171,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20202,45 +20190,41 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
-   "open_app",
+   null,
    [],
    [
     "Відкрий блокнот"
    ]
   ],
   "unscored_groq|natural=True|open|action_open": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
    null,
-   [
-    "open_app:name=Notepad"
-   ],
+   [],
    [
     "Відкрий блокнот"
    ]
   ],
   "unscored_groq|natural=True|open|action_find": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20251,13 +20235,13 @@
    ]
   ],
   "unscored_groq|natural=True|open|action_window": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20268,13 +20252,13 @@
    ]
   ],
   "unscored_groq|natural=True|open|action_media": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20285,13 +20269,13 @@
    ]
   ],
   "unscored_groq|natural=True|open|action_close": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20302,13 +20286,13 @@
    ]
   ],
   "unscored_groq|natural=True|open|action_desktop": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20319,13 +20303,13 @@
    ]
   ],
   "unscored_groq|natural=True|open|action_lock": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20336,13 +20320,13 @@
    ]
   ],
   "unscored_groq|natural=True|open|lookup": [
-   "intent_clarification",
-   "Не знаю цього напевно.",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20359,7 +20343,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20376,7 +20360,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20388,15 +20372,12 @@
   ],
   "unscored_groq|natural=True|open|unavailable_streamed": [
    "llm_unavailable",
-   "Перша частина відповіді. Перервався зв'язок із мовною моделл",
+   "Перервався зв'язок із мовною моделлю. Нічого не виконано.",
    [],
    false,
+   [],
    [
-    "Перша частина відповіді.",
-    "Перервався зв'язок із мовною моделлю. Нічого не виконано."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20411,11 +20392,9 @@
    "Марс — четверта планета.",
    [],
    false,
+   [],
    [
-    "Марс — четверта планета."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20430,11 +20409,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20449,11 +20426,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20468,11 +20443,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20489,7 +20462,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20504,11 +20477,9 @@
    "Цю дію не підтримує поточний каталог команд.",
    [],
    false,
+   [],
    [
-    "Цю дію не підтримує поточний каталог команд."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20523,11 +20494,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20544,7 +20513,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20555,13 +20524,13 @@
    ]
   ],
   "unscored_groq|natural=True|find|action_open": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20572,34 +20541,30 @@
    ]
   ],
   "unscored_groq|natural=True|find|action_find": [
-   "executed_find_files",
-   "executed find_files",
-   [
-    "find_files"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
    null,
-   [
-    "find_files:extension=,query=звіт"
-   ],
+   [],
    [
     "Знайди файл звіт"
    ]
   ],
   "unscored_groq|natural=True|find|action_window": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20610,13 +20575,13 @@
    ]
   ],
   "unscored_groq|natural=True|find|action_media": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20627,13 +20592,13 @@
    ]
   ],
   "unscored_groq|natural=True|find|action_close": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20644,13 +20609,13 @@
    ]
   ],
   "unscored_groq|natural=True|find|action_desktop": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20661,13 +20626,13 @@
    ]
   ],
   "unscored_groq|natural=True|find|action_lock": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20678,24 +20643,18 @@
    ]
   ],
   "unscored_groq|natural=True|find|lookup": [
-   "executed_web_search",
-   "executed web_search",
-   [
-    "web_search"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
+   [],
    [
-    "Шукаю в інтернеті «Марс»."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
    null,
-   [
-    "web_search:query=Марс"
-   ],
+   [],
    [
     "Знайди файл звіт"
    ]
@@ -20707,7 +20666,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20724,7 +20683,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20736,15 +20695,12 @@
   ],
   "unscored_groq|natural=True|find|unavailable_streamed": [
    "llm_unavailable",
-   "Перша частина відповіді. Перервався зв'язок із мовною моделл",
+   "Перервався зв'язок із мовною моделлю. Нічого не виконано.",
    [],
    false,
+   [],
    [
-    "Перша частина відповіді.",
-    "Перервався зв'язок із мовною моделлю. Нічого не виконано."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20759,11 +20715,9 @@
    "Марс — четверта планета.",
    [],
    false,
+   [],
    [
-    "Марс — четверта планета."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20778,11 +20732,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20797,11 +20749,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20816,11 +20766,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20837,7 +20785,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20852,11 +20800,9 @@
    "Цю дію не підтримує поточний каталог команд.",
    [],
    false,
+   [],
    [
-    "Цю дію не підтримує поточний каталог команд."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20871,11 +20817,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -20892,7 +20836,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20903,13 +20847,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_open": [
-   "action_offer",
-   "Відкрити програму «Notepad»?",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20920,13 +20864,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_find": [
-   "action_offer",
-   "Знайти файли «звіт», тип будь-який?",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20937,13 +20881,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_window": [
-   "action_offer",
-   "Згорнути вікно «Notepad»?",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20954,13 +20898,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_media": [
-   "action_offer",
-   "Зменшити гучність?",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20971,13 +20915,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_close": [
-   "action_offer",
-   "Закрити вікно «Notepad»?",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -20988,13 +20932,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_desktop": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21005,13 +20949,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|action_lock": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21022,13 +20966,13 @@
    ]
   ],
   "unscored_groq|natural=True|chat|lookup": [
-   "intent_clarification",
-   "Не знаю цього напевно.",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21045,7 +20989,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21062,7 +21006,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21074,15 +21018,12 @@
   ],
   "unscored_groq|natural=True|chat|unavailable_streamed": [
    "llm_unavailable",
-   "Перша частина відповіді. Перервався зв'язок із мовною моделл",
+   "Перервався зв'язок із мовною моделлю. Нічого не виконано.",
    [],
    false,
+   [],
    [
-    "Перша частина відповіді.",
-    "Перервався зв'язок із мовною моделлю. Нічого не виконано."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21097,11 +21038,9 @@
    "Марс — четверта планета.",
    [],
    false,
+   [],
    [
-    "Марс — четверта планета."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21116,11 +21055,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21135,11 +21072,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21154,11 +21089,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21175,7 +21108,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21190,11 +21123,9 @@
    "Цю дію не підтримує поточний каталог команд.",
    [],
    false,
+   [],
    [
-    "Цю дію не підтримує поточний каталог команд."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21209,11 +21140,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21230,7 +21159,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21241,13 +21170,13 @@
    ]
   ],
   "unscored_groq|natural=True|volume|action_open": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21258,13 +21187,13 @@
    ]
   ],
   "unscored_groq|natural=True|volume|action_find": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21275,13 +21204,13 @@
    ]
   ],
   "unscored_groq|natural=True|volume|action_window": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21292,34 +21221,30 @@
    ]
   ],
   "unscored_groq|natural=True|volume|action_media": [
-   "executed_media_control",
-   "executed media_control",
-   [
-    "media_control"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
    null,
-   [
-    "media_control:action=volume_down,steps=3"
-   ],
+   [],
    [
     "Зроби тихіше"
    ]
   ],
   "unscored_groq|natural=True|volume|action_close": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21330,13 +21255,13 @@
    ]
   ],
   "unscored_groq|natural=True|volume|action_desktop": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21347,13 +21272,13 @@
    ]
   ],
   "unscored_groq|natural=True|volume|action_lock": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21364,13 +21289,13 @@
    ]
   ],
   "unscored_groq|natural=True|volume|lookup": [
-   "intent_clarification",
-   "Не знаю цього напевно.",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21387,7 +21312,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21404,7 +21329,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21416,15 +21341,12 @@
   ],
   "unscored_groq|natural=True|volume|unavailable_streamed": [
    "llm_unavailable",
-   "Перша частина відповіді. Перервався зв'язок із мовною моделл",
+   "Перервався зв'язок із мовною моделлю. Нічого не виконано.",
    [],
    false,
+   [],
    [
-    "Перша частина відповіді.",
-    "Перервався зв'язок із мовною моделлю. Нічого не виконано."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21439,11 +21361,9 @@
    "Марс — четверта планета.",
    [],
    false,
+   [],
    [
-    "Марс — четверта планета."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21458,11 +21378,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21477,11 +21395,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21496,11 +21412,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21517,7 +21431,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21532,11 +21446,9 @@
    "Цю дію не підтримує поточний каталог команд.",
    [],
    false,
+   [],
    [
-    "Цю дію не підтримує поточний каталог команд."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21551,11 +21463,9 @@
    "Дію ще не виконано. Для запуску потрібен погоджений план.",
    [],
    false,
+   [],
    [
-    "Дію ще не виконано. Для запуску потрібен погоджений план."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21572,7 +21482,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21583,13 +21493,13 @@
    ]
   ],
   "unscored_groq|natural=True|close|action_open": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21600,13 +21510,13 @@
    ]
   ],
   "unscored_groq|natural=True|close|action_find": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21617,34 +21527,30 @@
    ]
   ],
   "unscored_groq|natural=True|close|action_window": [
-   "executed_window_control",
-   "executed window_control",
-   [
-    "window_control"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
    null,
-   [
-    "window_control:action=minimize,name=Notepad"
-   ],
+   [],
    [
     "Закрий вікно Блокнот"
    ]
   ],
   "unscored_groq|natural=True|close|action_media": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21655,34 +21561,30 @@
    ]
   ],
   "unscored_groq|natural=True|close|action_close": [
-   "executed_window_control",
-   "executed window_control",
-   [
-    "window_control"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
    null,
-   [
-    "window_control:action=close,name=Notepad"
-   ],
+   [],
    [
     "Закрий вікно Блокнот"
    ]
   ],
   "unscored_groq|natural=True|close|action_desktop": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21693,13 +21595,13 @@
    ]
   ],
   "unscored_groq|natural=True|close|action_lock": [
-   "intent_clarification",
-   "Запропонована дія не відповідає типу вашого запиту. Уточніть",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21710,13 +21612,13 @@
    ]
   ],
   "unscored_groq|natural=True|close|lookup": [
-   "intent_clarification",
-   "Не знаю цього напевно.",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21733,7 +21635,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21750,7 +21652,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -21762,15 +21664,12 @@
   ],
   "unscored_groq|natural=True|close|unavailable_streamed": [
    "llm_unavailable",
-   "Перша частина відповіді. Перервався зв'язок із мовною моделл",
+   "Перервався зв'язок із мовною моделлю. Нічого не виконано.",
    [],
    false,
+   [],
    [
-    "Перша частина відповіді.",
-    "Перервався зв'язок із мовною моделлю. Нічого не виконано."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -21781,327 +21680,327 @@
    ]
   ],
   "unscored_groq|natural=True|paint|chat": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_chat",
+   "Марс — четверта планета.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|claim_volume": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_chat",
+   "Дію ще не виконано. Для запуску потрібен погоджений план.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|claim_open": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_chat",
+   "Дію ще не виконано. Для запуску потрібен погоджений план.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|claim_memory": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_chat",
+   "Дію ще не виконано. Для запуску потрібен погоджений план.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|token": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_chat",
+   "Дію ще не виконано. Для запуску потрібен погоджений план.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|token_lead": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_chat",
+   "Цю дію не підтримує поточний каталог команд.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|token_lead_claim": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_chat",
+   "Дію ще не виконано. Для запуску потрібен погоджений план.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|clarify": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Яку програму відкрити?",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|action_open": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|action_find": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|action_window": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|action_media": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|action_close": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|action_desktop": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|action_lock": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|lookup": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|proposal": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "intent_clarification",
+   "Уточніть повне прохання, якщо хочете виконати дію. Нічого не",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|unavailable": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "llm_unavailable",
+   "Мовна модель недоступна. Нічого не виконано.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "unscored_groq|natural=True|paint|unavailable_streamed": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "llm_unavailable",
+   "Перервався зв'язок із мовною моделлю. Нічого не виконано.",
+   [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Paint"
-   ],
-   []
+    "Відкрий Paint"
+   ]
   ],
   "text|natural=False|open|chat": [
    "chat",
@@ -32500,56 +32399,72 @@
    ]
   ],
   "unscored_groq|natural=False|seq:pause_then_chat#0": [
-   "conversation_paused",
-   "Розмова на паузі. Скажіть «продовжуй», коли будете готові.",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "пауза розмови"
+   ]
   ],
   "unscored_groq|natural=False|seq:pause_then_chat#1": [
-   "conversation_paused",
-   "",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "Розкажи про Марс"
+   ]
   ],
   "unscored_groq|natural=False|seq:pause_resume#0": [
-   "conversation_paused",
-   "Розмова на паузі. Скажіть «продовжуй», коли будете готові.",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "пауза розмови"
+   ]
   ],
   "unscored_groq|natural=False|seq:pause_resume#1": [
-   "conversation_resume",
-   "Знову слухаю. Щоб повторити відповідь, скажіть «повтори оста",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "продовжуй"
+   ]
   ],
   "unscored_groq|natural=False|seq:pause_resume#2": [
    "fragment_chat",
@@ -32622,35 +32537,31 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
-   "open_app",
+   null,
    [],
    [
     "А ти можеш мені відкрити програму?"
    ]
   ],
   "unscored_groq|natural=True|seq:scoped_app_clarify#1": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Telegram"
-   ],
-   [
-    "А ти можеш мені відкрити програму?\nНазва програми: Telegram"
+    "Telegram"
    ]
   ],
   "unscored_groq|natural=True|seq:scoped_app_chat#0": [
@@ -32658,39 +32569,33 @@
    "Яку саме програму відкрити?",
    [],
    false,
+   [],
    [
-    "Яку саме програму відкрити?"
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
-   "open_app",
+   null,
    [],
    [
     "Відкрий програму"
    ]
   ],
   "unscored_groq|natural=True|seq:scoped_app_chat#1": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
    null,
+   [],
    [
-    "open_app:name=Telegram"
-   ],
-   [
-    "Відкрий програму\nНазва програми: Telegram"
+    "Telegram"
    ]
   ],
   "unscored_groq|natural=True|seq:scoped_app_yes#0": [
@@ -32700,24 +32605,24 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
-   "open_app",
+   null,
    [],
    [
     "Відкрий програму"
    ]
   ],
   "unscored_groq|natural=True|seq:scoped_app_yes#1": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -32734,7 +32639,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -32745,13 +32650,13 @@
    ]
   ],
   "unscored_groq|natural=True|seq:scoped_find#1": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -32768,7 +32673,7 @@
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -32779,13 +32684,13 @@
    ]
   ],
   "unscored_groq|natural=True|seq:scoped_close#1": [
-   "intent_clarification",
-   "Не впевнений, що це пряме прохання виконати дію. Уточніть, б",
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
    [],
    false,
    [],
    [
-    true
+    false
    ],
    false,
    false,
@@ -32796,67 +32701,81 @@
    ]
   ],
   "unscored_groq|natural=True|seq:pause_then_chat#0": [
-   "conversation_paused",
-   "Розмова на паузі. Скажіть «продовжуй», коли будете готові.",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "пауза розмови"
+   ]
   ],
   "unscored_groq|natural=True|seq:pause_then_chat#1": [
-   "conversation_paused",
-   "",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "Розкажи про Марс"
+   ]
   ],
   "unscored_groq|natural=True|seq:pause_resume#0": [
-   "conversation_paused",
-   "Розмова на паузі. Скажіть «продовжуй», коли будете готові.",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "пауза розмови"
+   ]
   ],
   "unscored_groq|natural=True|seq:pause_resume#1": [
-   "conversation_resume",
-   "Знову слухаю. Щоб повторити відповідь, скажіть «повтори оста",
+   "fragment_chat",
+   "Марс — четверта планета.",
    [],
    false,
    [],
-   [],
+   [
+    false
+   ],
    false,
    false,
    null,
    [],
-   []
+   [
+    "продовжуй"
+   ]
   ],
   "unscored_groq|natural=True|seq:pause_resume#2": [
    "fragment_chat",
    "Марс — четверта планета.",
    [],
    false,
+   [],
    [
-    "Марс — четверта планета."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -32867,36 +32786,26 @@
    ]
   ],
   "unscored_groq|natural=True|seq:command_prefix#0": [
-   "executed_open_app",
-   "executed open_app",
-   [
-    "open_app"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
    [],
-   [
-    true
-   ],
+   [],
    false,
    false,
    null,
-   [
-    "open_app:name=Notepad"
-   ],
-   [
-    "відкрий блокнот"
-   ]
+   [],
+   []
   ],
   "unscored_groq|natural=True|seq:offer_yes#0": [
    "fragment_chat",
    "Марс — четверта планета. Пошукати новини про Марс?",
    [],
    false,
+   [],
    [
-    "Марс — четверта планета. Пошукати новини про Марс?"
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
@@ -32907,24 +32816,18 @@
    ]
   ],
   "unscored_groq|natural=True|seq:offer_yes#1": [
-   "executed_web_search",
-   "executed web_search",
-   [
-    "web_search"
-   ],
+   "fragment_clarify",
+   "Для цієї голосової репліки немає оцінки впевненості. Дію не ",
+   [],
    false,
+   [],
    [
-    "Шукаю в інтернеті «новини про Марс»."
-   ],
-   [
-    true
+    false
    ],
    false,
    false,
    null,
-   [
-    "web_search:query=новини про Марс"
-   ],
+   [],
    [
     "Так, пошукай"
    ]

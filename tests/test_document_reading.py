@@ -202,7 +202,7 @@ class DocumentReadingTests(unittest.IsolatedAsyncioTestCase):
             turn = TurnEnvelope(turn_id=f'test:{unreliable}', session_id='test', source='voice',
                 text='Прочитай файл example.md', transcript='Прочитай файл example.md',
                 stt_engine='groq', confidence=0, confidence_available=False,
-                action_eligible=False, recognition_unreliable=unreliable)
+                action_eligible=True, cloud_trusted=True, recognition_unreliable=unreliable)
             result = await processor.process(turn, self.confirm)
             if unreliable:
                 self.confirm.assert_not_awaited()

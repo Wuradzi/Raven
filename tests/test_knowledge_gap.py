@@ -145,7 +145,7 @@ class ScoredPathTests(_ProcessorCase):
 class UnscoredGroqPathTests(_ProcessorCase):
     def envelope(self, text):
         return TurnEnvelope(turn_id="groq", session_id="groq", source="voice", text=text, transcript=text,
-                            stt_engine="groq", confidence=0, confidence_available=False, action_eligible=False)
+                            stt_engine="groq", confidence=0, confidence_available=False, action_eligible=True, cloud_trusted=True)
 
     async def test_lead_in_request_keeps_user_words(self):
         self.model("action", query="важливі постаті Рісорджіменто")

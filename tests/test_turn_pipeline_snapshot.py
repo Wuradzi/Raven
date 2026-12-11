@@ -7,10 +7,10 @@ is regenerated (see tests/turn_pipeline_snapshot.py).
 import json
 import unittest
 
-from core.command_actions import UNSCORED_VOICE_TOOLS
 from tests.turn_pipeline_snapshot import FIELDS, GOLDEN, snapshot
 
-DAMAGED = {"unreliable", "truncated", "incomplete", "not_eligible", "unscored_cut"}
+# Обмежений шлях Groq видалено 11.12.2026: Groq без довіри stt-шару (unscored_groq) теж нічого не виконує.
+DAMAGED = {"unreliable", "truncated", "incomplete", "not_eligible", "unscored_cut", "unscored_groq"}
 
 
 class TurnPipelineSnapshotTests(unittest.IsolatedAsyncioTestCase):
@@ -26,14 +26,10 @@ class TurnPipelineSnapshotTests(unittest.IsolatedAsyncioTestCase):
             with self.subTest(case=name):
                 diff = {field: (want, got) for field, want, got in zip(FIELDS, expected[name], row) if want != got}
                 self.assertEqual(diff, {})
-                # Contract, independent of the golden file: damaged speech reaches no executor;
-                # clean unscored Groq voice reaches only UNSCORED_VOICE_TOOLS (the executor then
-                # confirms every state change except UNCONFIRMED_TOOLS and window focus).
+                # Contract, independent of the golden file: damaged speech reaches no executor.
                 trust = name.split("|")[0]
                 if trust in DAMAGED:
                     self.assertEqual(row[executed], [])
-                elif trust == "unscored_groq":
-                    self.assertLessEqual(set(row[executed]), UNSCORED_VOICE_TOOLS)
 
 
 if __name__ == "__main__":

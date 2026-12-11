@@ -215,7 +215,7 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
         self.llm.converse = AsyncMock()
         text = 'Запам’ятай проєкт: Рейвен'
         turn = TurnEnvelope(turn_id='memory', session_id='test', source='voice', text=text,
-            transcript=text, stt_engine='groq', confidence=0, confidence_available=False, action_eligible=False)
+            transcript=text, stt_engine='groq', confidence=0, confidence_available=False, action_eligible=True, cloud_trusted=True)
         approval = AsyncMock(return_value=True)
         await self.processor.process(replace(turn, utterance_incomplete=True), approval)
         approval.assert_not_awaited()
@@ -248,7 +248,7 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
         def envelope(text):
             return TurnEnvelope(turn_id=text, session_id='test', source='voice', text=text,
                 transcript=text, stt_engine='groq', confidence=0, confidence_available=False,
-                action_eligible=False)
+                action_eligible=True, cloud_trusted=True)
 
         for kind, reply in ((kind, reply) for kind in ('chat', 'clarify') for reply in ('так', 'відміна', 'браузер')):
             self.llm.converse = AsyncMock(return_value=NaturalTurn(kind, 'Яку програму відкрити?'))
@@ -282,35 +282,13 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
         text = 'А ти можеш відкрити мені програму браузер, будь ласка?'
         turn = TurnEnvelope(turn_id='exact:test', session_id='test', source='voice',
             text=text, transcript=text, stt_engine='groq', confidence=0,
-            confidence_available=False, action_eligible=False)
+            confidence_available=False, action_eligible=True, cloud_trusted=True)
         approval = AsyncMock(return_value=False)
         await self.processor.process(turn, approval)
         # open_app needs no «так» since 04.11.2026, even from unscored Groq voice.
         approval.assert_not_awaited()
         launch.assert_called_once()
         self.llm.converse.assert_not_awaited()
-
-    async def test_groq_candidate_executes_only_audited_tools(self):
-        from core.models import TurnEnvelope
-        from core.natural_turn import NaturalTurn
-        from core.command_intent import CommandIntent
-        self.processor.settings.natural_actions_enabled = True
-        self.services['enabled_skills'] = {'apps'}
-        app_open = Mock(return_value=True)
-        self.services['apps'] = SimpleNamespace(open_default_browser=app_open)
-        self.llm.converse = AsyncMock(return_value=NaturalTurn(
-            'action', intent=CommandIntent('open_app', {'name': 'браузер'})))
-        text = 'Команда: відкрий браузер'
-        turn = TurnEnvelope(turn_id='groq:test', session_id='test', source='voice', text=text,
-            transcript=text, stt_engine='groq', confidence=0,
-            confidence_available=False, action_eligible=False)
-        approval = AsyncMock(return_value=False)
-        result = await self.processor.process(turn, approval)
-        approval.assert_not_awaited()
-        app_open.assert_called_once()
-        self.assertEqual(result.execution.status.value, 'submitted_unverified')
-        self.assertFalse(turn.action_eligible)
-        self.assertEqual(self.router.commands, [])
 
     async def test_groq_candidate_rejects_unsafe_or_indirect_requests(self):
         from core.models import TurnEnvelope
@@ -348,7 +326,7 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
         def groq(text, **flags):
             return TurnEnvelope(turn_id='groq:' + text, session_id='test', source='voice', text=text,
                 transcript=text, stt_engine='groq', confidence=0, confidence_available=False,
-                action_eligible=False, **flags)
+                action_eligible=True, cloud_trusted=True, **flags)
         approval = AsyncMock(return_value=True)
         with patch('core.processor.execute_intent', new_callable=AsyncMock,
                    return_value=SkillResult(True, 'ok', {'success': True})) as execute:
@@ -376,7 +354,7 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
             'action', intent=CommandIntent('open_app', {'name': 'браузер'})))
         turn = TurnEnvelope(turn_id='groq:rec', session_id='test', source='voice', text='Відкрий браузер',
             transcript='Відкрий браузер', stt_engine='groq', confidence=0, confidence_available=False,
-            action_eligible=False)
+            action_eligible=True, cloud_trusted=True)
         with patch('core.processor.execute_intent', new_callable=AsyncMock,
                    return_value=SkillResult(True, 'Браузер відкрито.', {'success': True})):
             await self.processor.process(turn, AsyncMock(return_value=True))
@@ -384,6 +362,7 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.services['state']['last_local_action']['response'], 'Браузер відкрито.')
 
     async def test_unscored_groq_chat_reaches_llm_but_never_executes(self):
+        self.processor.settings.natural_actions_enabled = True
         from core.natural_turn import NaturalTurn
         from core.command_intent import CommandIntent
         from core.models import RecognitionResult
@@ -404,13 +383,13 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
                                        confidence_available=False, incomplete=fragment, utterance_incomplete=fragment)
             turn = await app._enqueue_command(result.text, 'voice', 0, recognition=result)
             self.assertFalse(turn.confidence_available)
-            self.assertFalse(turn.action_eligible)
+            self.assertEqual(turn.action_eligible, not fragment)  # чистий Groq довірений, уривок — ні
             self.assertEqual(turn.clarification_required, fragment)
             with patch('core.processor.execute_intent', new_callable=AsyncMock) as execute:
                 task = asyncio.create_task(app._command_loop())
                 try:
                     await asyncio.wait_for(app.command_queue.join(), 2)
-                    self.llm.converse.assert_awaited_once()
+                    self.assertEqual(self.llm.converse.await_count, 1, (kind, fragment))
                     execute.assert_not_awaited()
                     app.confirmation.ask.assert_not_awaited()
                     self.assertEqual(self.router.commands, [])
@@ -418,9 +397,9 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
                     task.cancel()
                     await asyncio.gather(task, return_exceptions=True)
 
-    async def test_unscored_selection_reply_only_reaches_task_context(self):
-        # 06.11.2026: a clean unscored Groq «так» may pick Raven's own pending offer
-        # (same bar as a Groq confirmation reply); it never executes a tool or a command.
+    async def test_inconsistent_untrusted_groq_envelope_selects_nothing(self):
+        # Видалено обмежений шлях Groq (11.12.2026): конверт без довіри stt-шару нічого не обирає
+        # і не виконує (чистий Groq довіряється на вході, див. test_groq_trusted).
         from core.models import TurnEnvelope
         self.services['tasks'] = SimpleNamespace(
             pending=object(), consume=AsyncMock(return_value=None),
@@ -435,11 +414,10 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
                 await self.processor.process(turn, confirm)
                 execute.assert_not_awaited()
                 confirm.assert_not_awaited()
-        self.services['tasks'].consume.assert_awaited_once()
-        self.assertEqual(self.services['tasks'].consume.await_args.args[0], 'так')
+        self.services['tasks'].consume.assert_not_awaited()
         self.assertEqual(self.router.commands, [])
 
-    async def test_unscored_bypass_rejects_failures_fragments_and_local_commands(self):
+    async def test_ingress_rejects_failures_and_fragments_before_the_processor(self):
         from core.models import RecognitionResult
         app = RavenApp.__new__(RavenApp)
         app.command_queue = asyncio.Queue()
@@ -453,7 +431,7 @@ class CommandProcessorModeTests(unittest.IsolatedAsyncioTestCase):
         app.processor = SimpleNamespace(process=AsyncMock())
         for kwargs in ({'recognition_unreliable': True}, {'capture_truncated': True},
                        {'incomplete': True, 'utterance_incomplete': False},
-                       {'confidence_available': True}, {'text': 'Команда: відкрий браузер'}):
+                       {'confidence_available': True}):
             values = dict(text='Привіт', confidence=0, engine='groq', fragmented=True, confidence_available=False)
             values.update(kwargs)
             result = RecognitionResult(**values)

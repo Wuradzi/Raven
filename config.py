@@ -52,6 +52,7 @@ class Settings:
     confirmation_timeout_seconds: int = 15
     wake_word_enabled: bool = False  # Слово активації «Рейвен» (вимкнено за замовчуванням).
     wake_word_window_seconds: float = 20.0  # Розмовне вікно без слова після репліки.
+    barge_in_enabled: bool = False  # Голосове «Рейвен, стоп» під час озвучення (локальний Vosk, вимкнено).
     fuzzy_threshold: int = 85
     stt_model_path: str = "models/vosk-model-small-uk-v3-small"
     stt_backend: str = "auto"
@@ -65,7 +66,6 @@ class Settings:
     stt_primary_local_files_only: bool = True
     stt_fallback_backend: str = "none"
     stt_groq_vocabulary: tuple = ()  # Назви для підказки Whisper на Groq (порожньо: без підказки).
-    stt_groq_trusted: bool = False  # Чистий текст Groq без confidence має право на дію, як оцінений STT (рішення 12.11.2026).
     stt_local_fallback_enabled: bool = False  # Lazy Vosk reserve for a Groq outage; off by default.
     stt_local_fallback_max_consecutive: int = 5
     stt_primary_timeout_ms: int = 60000
@@ -155,11 +155,11 @@ def default_config(*, fresh: bool = True) -> dict[str, Any]:
         "confirmation_timeout_seconds": 15,
         "fuzzy_threshold": 85,
         "wake_word": {"enabled": False, "window_seconds": 20},
+        "barge_in": {"enabled": False},
         "stt": {
             "backend": "auto",
             "groq_model": "whisper-large-v3-turbo",
             "groq_timeout_seconds": 15,
-            "groq_trusted": True,
             "groq_vocabulary": ["Рейвен"],
             "profile": "auto",
             "profiles": default_profiles(),
@@ -335,8 +335,6 @@ def _validate_stt_selection(stt: dict[str, Any]) -> None:
         raise ConfigError('Invalid stt.groq_model')
     if type(stt['groq_timeout_seconds']) is not int or not 1 <= stt['groq_timeout_seconds'] <= 120:
         raise ConfigError('stt.groq_timeout_seconds must be 1..120')
-    if type(stt['groq_trusted']) is not bool:
-        raise ConfigError('stt.groq_trusted має бути boolean')
     vocabulary = stt['groq_vocabulary']
     if (not isinstance(vocabulary, list) or len(vocabulary) > 30
             or any(not isinstance(w, str) or not 1 <= len(w.strip()) <= 40 or not w.isprintable() for w in vocabulary)
@@ -460,6 +458,8 @@ def _validate_timeouts(config: dict[str, Any]) -> None:
         raise ConfigError("stt.whisper.cpu_threads має бути невід'ємним; 0 означає автоматичний вибір")
     if int(config["confirmation_timeout_seconds"]) <= 0:
         raise ConfigError("confirmation_timeout_seconds має бути додатним")
+    if type(config["barge_in"].get("enabled")) is not bool:
+        raise ConfigError("barge_in.enabled має бути boolean")
     wake = config["wake_word"]
     if type(wake["enabled"]) is not bool:
         raise ConfigError("wake_word.enabled має бути boolean")
@@ -581,12 +581,12 @@ def load_settings(profile_override: str | None = None, *, read_only=False, root=
         confirmation_timeout_seconds=int(config["confirmation_timeout_seconds"]),
         wake_word_enabled=config["wake_word"]["enabled"],
         wake_word_window_seconds=float(config["wake_word"]["window_seconds"]),
+        barge_in_enabled=config["barge_in"]["enabled"],
         fuzzy_threshold=int(config["fuzzy_threshold"]),
         stt_model_path=config["stt"]["model_path"],
         stt_backend=config['stt']['backend'],
         stt_groq_model=config['stt']['groq_model'],
         stt_groq_timeout_seconds=config['stt']['groq_timeout_seconds'],
-        stt_groq_trusted=config['stt']['groq_trusted'],
         stt_groq_vocabulary=tuple(config['stt']['groq_vocabulary']),
         stt_profile=config['stt']['profile'],
         stt_profiles=config['stt']['profiles'],

@@ -78,3 +78,28 @@ class WindowAfterSpeechTests(unittest.IsolatedAsyncioTestCase):
         app = SimpleNamespace(speaker=None, _wake_gate=lambda: WakeWordGate(False))
         RavenApp._touch_wake_after_speech(app)
         self.assertFalse(getattr(app, '_wake_tasks', None))
+
+
+class BargeInTests(unittest.TestCase):
+    def test_only_adjacent_wake_plus_stop_word_matches(self):
+        from core.barge_in import is_stop_phrase
+        for text in ("рейвен стоп", "Рейвен, стоп", "рейвен стопи", "рейвен зупинись", "ну рейвен замовкни", "рейвен досить"):
+            self.assertTrue(is_stop_phrase(text), text)
+        # Голе «стоп» не спрацьовує: Raven сам може вимовити це слово.
+        for text in ("", "рейвен", "стоп", "зупинись", "скажіть стоп", "рейвен [unk] стоп", "стоп рейвен"):
+            self.assertFalse(is_stop_phrase(text), text)
+
+    def test_disabled_by_default_and_validated(self):
+        from config import default_config, validate_config, ConfigError
+        config = default_config()
+        self.assertIs(config["barge_in"]["enabled"], False)
+        config["barge_in"]["enabled"] = "yes"
+        with self.assertRaises(ConfigError):
+            validate_config(config)
+
+    def test_monitor_without_a_model_never_starts(self):
+        from pathlib import Path
+        from core.barge_in import BargeInMonitor
+        monitor = BargeInMonitor(Path("/nonexistent/vosk"))
+        monitor.start()
+        self.assertFalse(monitor.running)

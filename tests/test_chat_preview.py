@@ -118,7 +118,8 @@ class ChatPreviewTests(unittest.IsolatedAsyncioTestCase):
             self.manager.rewrite_last_answer = Mock()
             turn = TurnEnvelope(turn_id='test', session_id='test', source='voice' if cloud else 'text',
                 text='Привіт', transcript='Привіт', stt_engine='groq' if cloud else 'text',
-                confidence=0 if cloud else 1, confidence_available=not cloud, action_eligible=not cloud)
+                confidence=0 if cloud else 1, confidence_available=not cloud, action_eligible=True,
+                cloud_trusted=cloud)
             confirmation = AsyncMock()
             result = await processor.process(turn, confirmation)
             self.assertTrue(result.data['response_spoken'])

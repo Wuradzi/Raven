@@ -11,11 +11,13 @@
     "enabled": false,
     "window_seconds": 20
   },
+  "barge_in": {
+    "enabled": false
+  },
   "stt": {
     "backend": "auto",
     "groq_model": "whisper-large-v3-turbo",
     "groq_timeout_seconds": 15,
-    "groq_trusted": true,
     "groq_vocabulary": ["Рейвен"],
     "profile": "auto",
     "profiles": {

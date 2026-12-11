@@ -8,6 +8,8 @@ Deliberate changes since the snapshot:
 - 30.10.2026 (J125): "стоп" in pentest mode stops speech like in chat mode
   (10 rows; previously routed to the pentest skill).
 - 24.11.2026: the pentest mode was removed from Raven; its rows were dropped.
+- 11.12.2026: the restricted Groq candidate path was removed; the 8 rows with trust unscored_groq
+  (Groq without the stt trust decision) are now tool-free replies: no pause, document or memory handling.
 
 Kept on purpose (J90): "стоп" from Groq without a confidence score gets no stop
 exception and stays tool-free conversation; the UI stop button is unaffected.
@@ -53,19 +55,19 @@ EXPECTED = {
     ('chat', False, 'pause', 'truncated'): ('fragment_chat', False, None, False, True, False, False, False, False),
     ('chat', False, 'pause', 'incomplete'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     # 07.11.2026 (user decision, J149): a clean Groq «пауза розмови» pauses like a scored one, no model call.
-    ('chat', False, 'pause', 'unscored_groq'): ('conversation_paused', False, None, False, False, False, False, False, False),
+    ('chat', False, 'pause', 'unscored_groq'): ('fragment_chat', False, None, False, True, False, False, False, False),
     ('chat', False, 'document', 'reliable'): ('', False, None, False, False, True, False, False, False),
     ('chat', False, 'document', 'not_eligible'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'document', 'unreliable'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'document', 'truncated'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'document', 'incomplete'): ('', False, None, False, False, False, False, False, False),
-    ('chat', False, 'document', 'unscored_groq'): ('', False, None, False, False, True, False, False, False),
+    ('chat', False, 'document', 'unscored_groq'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'memory', 'reliable'): ('memory_cancelled', False, None, False, False, False, True, False, False),
     ('chat', False, 'memory', 'not_eligible'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'memory', 'unreliable'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'memory', 'truncated'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'memory', 'incomplete'): ('', False, None, False, False, False, False, False, False),
-    ('chat', False, 'memory', 'unscored_groq'): ('memory_cancelled', False, None, False, False, False, True, False, False),
+    ('chat', False, 'memory', 'unscored_groq'): ('', False, None, False, False, False, False, False, False),
     ('chat', False, 'ip', 'reliable'): ('chat', False, None, True, False, False, False, False, False),
     ('chat', False, 'ip', 'not_eligible'): ('fragment_chat', False, None, False, True, False, False, False, False),
     ('chat', False, 'ip', 'unreliable'): ('fragment_chat', False, None, False, True, False, False, False, False),
@@ -77,13 +79,13 @@ EXPECTED = {
     ('chat', True, 'command', 'unreliable'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     ('chat', True, 'command', 'truncated'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     ('chat', True, 'command', 'incomplete'): ('fragment_clarify', False, None, False, False, False, False, False, False),
-    ('chat', True, 'command', 'unscored_groq'): ('fragment_chat', False, None, False, True, False, False, False, False),
+    ('chat', True, 'command', 'unscored_groq'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     ('chat', True, 'empty_command', 'reliable'): ('empty_command', False, None, False, False, False, False, False, False),
     ('chat', True, 'empty_command', 'not_eligible'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     ('chat', True, 'empty_command', 'unreliable'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     ('chat', True, 'empty_command', 'truncated'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     ('chat', True, 'empty_command', 'incomplete'): ('fragment_clarify', False, None, False, False, False, False, False, False),
-    ('chat', True, 'empty_command', 'unscored_groq'): ('fragment_chat', False, None, False, True, False, False, False, False),
+    ('chat', True, 'empty_command', 'unscored_groq'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     ('chat', True, 'chat', 'reliable'): ('chat', False, None, False, True, False, False, False, False),
     ('chat', True, 'chat', 'not_eligible'): ('fragment_chat', False, None, False, True, False, False, False, False),
     ('chat', True, 'chat', 'unreliable'): ('fragment_chat', False, None, False, True, False, False, False, False),
@@ -108,19 +110,19 @@ EXPECTED = {
     ('chat', True, 'pause', 'truncated'): ('fragment_chat', False, None, False, True, False, False, False, False),
     ('chat', True, 'pause', 'incomplete'): ('fragment_clarify', False, None, False, False, False, False, False, False),
     # 07.11.2026 (user decision, J149): a clean Groq «пауза розмови» pauses like a scored one, no model call.
-    ('chat', True, 'pause', 'unscored_groq'): ('conversation_paused', False, None, False, False, False, False, False, False),
+    ('chat', True, 'pause', 'unscored_groq'): ('fragment_chat', False, None, False, True, False, False, False, False),
     ('chat', True, 'document', 'reliable'): ('', False, None, False, False, True, False, False, False),
     ('chat', True, 'document', 'not_eligible'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'document', 'unreliable'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'document', 'truncated'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'document', 'incomplete'): ('', False, None, False, False, False, False, False, False),
-    ('chat', True, 'document', 'unscored_groq'): ('', False, None, False, False, True, False, False, False),
+    ('chat', True, 'document', 'unscored_groq'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'memory', 'reliable'): ('memory_cancelled', False, None, False, False, False, True, False, False),
     ('chat', True, 'memory', 'not_eligible'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'memory', 'unreliable'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'memory', 'truncated'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'memory', 'incomplete'): ('', False, None, False, False, False, False, False, False),
-    ('chat', True, 'memory', 'unscored_groq'): ('memory_cancelled', False, None, False, False, False, True, False, False),
+    ('chat', True, 'memory', 'unscored_groq'): ('', False, None, False, False, False, False, False, False),
     ('chat', True, 'ip', 'reliable'): ('chat', False, None, False, True, False, False, False, False),
     ('chat', True, 'ip', 'not_eligible'): ('fragment_chat', False, None, False, True, False, False, False, False),
     ('chat', True, 'ip', 'unreliable'): ('fragment_chat', False, None, False, True, False, False, False, False),

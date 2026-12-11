@@ -17,10 +17,6 @@ from core.command_catalog import TOOL_SKILLS, command_help
 from core.confirmation import confirm_action
 
 UNCONFIRMED_TOOLS = frozenset({"web_search", "weather", "open_app", "media_control", "show_desktop"})
-# Tools a clean, unscored Groq voice turn may propose (candidate path, then the same
-# policy and executor). Damaged speech proposes nothing (TurnGate / TrustLevel).
-UNSCORED_VOICE_TOOLS = frozenset({"open_app", "find_files", "weather", "web_search", "media_control",
-                                  "show_desktop", "window_control", "lock_screen", "screenshot"})
 # Roadmap phase 4 (E267: file search ≈ 15 s, web 10–30 s in silence). One spoken status,
 # only by voice and only for the work itself, never while a confirmation is awaited.
 LONG_ACTION_STATUS = "Ще шукаю."

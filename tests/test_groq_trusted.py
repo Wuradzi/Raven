@@ -24,7 +24,6 @@ class TrustedGateTests(unittest.TestCase):
         self.assertTrue(gate.allow_actions)
         self.assertTrue(gate.proposal_quality)
         self.assertTrue(gate.confidence_known)
-        self.assertFalse(gate.groq_unscored)
         self.assertIs(gate.trust, TrustLevel.SCORED)
         self.assertIs(gate.outcome(stop_phrase=False), PolicyOutcome.ALLOW)
 
@@ -41,8 +40,9 @@ class TrustedGateTests(unittest.TestCase):
     def test_flag_is_ignored_without_cloud_trusted_or_for_other_engines(self):
         self.assertFalse(TurnGate.evaluate(replace(BASE, cloud_trusted=False), True, False).allow_actions)
         self.assertFalse(TurnGate.evaluate(replace(BASE, stt_engine="vosk"), True, False).allow_actions)
-        self.assertIs(TurnGate.evaluate(replace(BASE, cloud_trusted=False, action_eligible=False), True, False).trust,
-                      TrustLevel.UNSCORED_CLEAN)
+        # Groq без довіри більше не має окремого «обмеженого» рівня: дій немає, лише відповідь без інструментів.
+        untrusted = TurnGate.evaluate(replace(BASE, cloud_trusted=False, action_eligible=False), True, False)
+        self.assertFalse(untrusted.allow_actions or untrusted.explicit_local_request)
 
 
 class TrustedFlagsTests(unittest.TestCase):
@@ -73,20 +73,17 @@ class TrustedFlagsTests(unittest.TestCase):
 
 
 class TrustedIngressTests(unittest.IsolatedAsyncioTestCase):
-    async def enqueue(self, trusted, **values):
+    async def enqueue(self, **values):
         app = RavenApp.__new__(RavenApp)
         app.command_queue = asyncio.Queue()
-        app.settings = SimpleNamespace(stt_groq_trusted=trusted)
         result = RecognitionResult(text="Відкрий браузер", confidence=0.0, engine="groq",
                                    confidence_available=False, fragmented=True, **values)
         return await app._enqueue_command(result.text, "voice", result.confidence, recognition=result)
 
-    async def test_setting_controls_eligibility_at_ingress(self):
-        on = await self.enqueue(True)
+    async def test_clean_groq_is_trusted_at_ingress_and_damaged_is_not(self):
+        on = await self.enqueue()
         self.assertTrue(on.action_eligible and on.cloud_trusted and not on.confidence_available)
-        off = await self.enqueue(False)
-        self.assertFalse(off.action_eligible or off.cloud_trusted)
-        damaged = await self.enqueue(True, recognition_unreliable=True)
+        damaged = await self.enqueue(recognition_unreliable=True)
         self.assertFalse(damaged.action_eligible or damaged.cloud_trusted)
 
 

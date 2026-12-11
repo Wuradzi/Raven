@@ -96,7 +96,7 @@ class NoticeHistoryTests(unittest.IsolatedAsyncioTestCase):
                 text = "Хто такий Гарібальді?"
                 envelope = (TurnEnvelope(turn_id="n", session_id="n", source="voice", text=text, transcript=text,
                                          stt_engine="groq", confidence=0, confidence_available=False,
-                                         action_eligible=False) if groq else
+                                         action_eligible=True, cloud_trusted=True) if groq else
                             TurnEnvelope(turn_id="n", session_id="n", source="text", text=text, transcript=text,
                                          stt_engine="text", confidence=1.0))
                 await self.processor.process(envelope, AsyncMock(return_value=False))
@@ -404,7 +404,7 @@ class GroqSelectionTests(unittest.IsolatedAsyncioTestCase):
     def envelope(text, **flags):
         return TurnEnvelope(turn_id=text, session_id="sel", source="voice", text=text, transcript=text,
                             stt_engine="groq", confidence=0, confidence_available=False,
-                            action_eligible=False, **flags)
+                            action_eligible=True, cloud_trusted=True, **flags)
 
     async def test_clean_groq_yes_opens_the_single_offered_file_once(self):
         self.tasks.offer("file", [self.path], command_type="file_search")
