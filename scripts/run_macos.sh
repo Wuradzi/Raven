@@ -9,6 +9,9 @@ cd "$ROOT"
 [ -x .venv/bin/python ] || { echo "Немає .venv: спершу scripts/install_macos.sh" >&2; exit 1; }
 [ -f config.json ] || { echo "Немає config.json: спершу scripts/install_macos.sh" >&2; exit 1; }
 
+# macOS іноді ставить файлам .venv прапорець hidden: Qt тоді не бачить своїх плагінів і вікно не відкривається.
+chflags -R nohidden .venv 2>/dev/null || true
+
 export PYTHONUTF8=1
 if [ "${1:-}" = "--request-permissions" ]; then
   # Asks macOS to show its own permission prompts for THIS launching app (Screen Recording,

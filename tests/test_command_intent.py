@@ -216,6 +216,25 @@ class ContextualProposalTests(unittest.IsolatedAsyncioTestCase):
             await self.turn('так')  # питання вже використане: повторне «так» нічого не робить
             execute.assert_awaited_once()
 
+    async def test_text_yes_after_a_new_message_interrupt_still_runs_the_offer(self):
+        # Живий тест 11.12.2026: текстовий ввід викликає interrupt_conversation() перед кожною реплікою
+        # і скидав пропозицію, тож «так» на питання про погоду/програму/медіа не діяло.
+        await self._media_question()
+        self.processor.interrupt_conversation()
+        self.output = 'CHAT\nмодель не має бути викликана'
+        with patch('core.processor.execute_intent', new_callable=AsyncMock,
+                   return_value=SkillResult(True, 'ok', {'success': True})) as execute:
+            await self.turn('так')
+        execute.assert_awaited_once()
+
+    async def test_explicit_stop_discards_the_offer(self):
+        await self._media_question()
+        self.processor.interrupt_conversation(discard_proposal=True)
+        self.output = 'CHAT\nВідповідь.'
+        with patch('core.processor.execute_intent', new_callable=AsyncMock) as execute:
+            await self.turn('так')
+        execute.assert_not_awaited()
+
     async def test_live_acceptance_variants_run_the_offered_media_action(self):
         # Живий журнал 15.11.2026: «Так. Так.» і «Так, натисни.» не приймались, питання повторювалось.
         for reply in ('Так. Так.', 'Так, натисни.', 'Натисни', 'так, продовжуй'):
@@ -246,7 +265,7 @@ class ContextualProposalTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_stop_or_interrupt_clears_media_question(self):
         await self._media_question()
-        self.processor.interrupt_conversation()
+        self.processor.interrupt_conversation(discard_proposal=True)  # явне «стоп»/«пауза»
         with patch('core.processor.execute_intent', new_callable=AsyncMock) as execute:
             self.output = 'CHAT\nВідповідь.'
             await self.turn('так')

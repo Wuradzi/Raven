@@ -344,6 +344,24 @@ class IndexerTests(unittest.TestCase):
         self.assertTrue(found["safari"]["command"].endswith("Safari.app"))
 
 
+    def test_localized_finder_name_becomes_an_alias(self):
+        # Живий тест 11.12.2026: «Відкрий Калькулятор» не знаходив Calculator.app.
+        from services.apps import indexer
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "Calculator.app").mkdir()
+            (Path(folder) / "Safari.app").mkdir()
+            names = {"Calculator.app": "Калькулятор", "Safari.app": "Safari"}
+            with patch.object(indexer, "_localized_name", side_effect=lambda bundle: names[bundle.name]):
+                found = indexer.macos_applications((folder,))
+        self.assertEqual(found["calculator"]["aliases"], ["калькулятор"])
+        self.assertEqual(found["safari"]["aliases"], [])
+
+    def test_missing_pyobjc_leaves_english_name_only(self):
+        from services.apps import indexer
+        with patch.dict(sys.modules, {"Foundation": None}):
+            self.assertIsNone(indexer._localized_name(Path("/Applications/Safari.app")))
+
+
 class PermissionTests(unittest.TestCase):
     def test_unknown_when_frameworks_are_missing(self):
         with patch.dict(sys.modules, {"ApplicationServices": None, "Quartz": None, "AVFoundation": None}):

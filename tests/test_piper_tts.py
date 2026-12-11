@@ -162,3 +162,8 @@ class StrictPiperTests(unittest.TestCase):
                 synth.return_value.synthesize.side_effect = RuntimeError('boom')
                 self.assertTrue(speaker._speak_piper('Привіт'))  # True: системний голос не запускається
                 self.assertFalse(speaker._piper_failed)
+
+
+class QuotesTests(unittest.TestCase):
+    def test_guillemets_and_quotes_are_removed_for_piper(self):
+        self.assertEqual(prepare_text('Перевірити погоду: «Луцьк», зараз?'), 'перевірити погоду: луцьк, зараз?')

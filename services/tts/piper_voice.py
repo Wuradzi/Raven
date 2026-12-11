@@ -64,7 +64,9 @@ def prepare_text(text: str) -> str:
         return ''.join(_LETTERS.get(char, '') for char in word.casefold())
 
     # Карта фонем моделі не має великих літер: без нижнього регістру перша літера речення губиться.
-    return re.sub(r"[A-Za-z][A-Za-z-]*", latin, text).lower()
+    text = re.sub(r"[A-Za-z][A-Za-z-]*", latin, text).lower()
+    # Лапки й подібні знаки не мають фонем: прибираємо, щоб не засмічувати журнал і не збивати інтонацію.
+    return re.sub(r"[«»“”„\"‹›]", "", text)
 
 
 def model_paths(models_dir: Path, key: str):

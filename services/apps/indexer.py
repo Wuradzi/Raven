@@ -10,6 +10,17 @@ MACOS_APP_ROOTS = ("/Applications", "/Applications/Utilities", "/System/Applicat
                    "/System/Applications/Utilities", "~/Applications")
 
 
+def _localized_name(bundle: Path) -> str | None:
+    """Назва, яку macOS показує у Finder («Калькулятор» для Calculator.app); None, якщо недоступна."""
+    try:
+        from Foundation import NSFileManager
+        name = str(NSFileManager.defaultManager().displayNameAtPath_(str(bundle)))
+    except Exception:  # pyobjc відсутній або збій системного виклику: лишаємо лише англійську назву
+        return None
+    name = name[:-4] if name.lower().endswith('.app') else name
+    return name or None
+
+
 def macos_applications(roots=MACOS_APP_ROOTS) -> dict[str, dict]:
     """Installed .app bundles (one level per root); launched later with `open`, never executed here."""
     found: dict[str, dict] = {}
@@ -20,8 +31,10 @@ def macos_applications(roots=MACOS_APP_ROOTS) -> dict[str, dict]:
         except OSError:
             continue
         for bundle in bundles:
+            local = _localized_name(bundle)
+            aliases = [local.lower()] if local and local.casefold() != bundle.stem.casefold() else []
             found.setdefault(bundle.stem.lower(), {"name": bundle.stem, "command": str(bundle),
-                                                   "aliases": [], "source": "indexed"})
+                                                   "aliases": aliases, "source": "indexed"})
     return found
 
 

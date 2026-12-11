@@ -189,8 +189,11 @@ class CommandProcessor:
 
     def interrupt_conversation(self, *, discard_proposal=False):
         """Cancel only tool-free conversation, never a local operation/confirmation."""
-        self._local_offer = None
         if discard_proposal:
+            # Явне «стоп/пауза» знімає й коротке питання. Звичайне нове повідомлення — ні: воно
+            # саме може бути відповіддю «так» (текстовий ввід викликає це перед обробкою кожної репліки),
+            # а `_local_offer_turn` усе одно використовує пропозицію один раз.
+            self._local_offer = None
             self.dialogue_state.proposals.clear()
         if self._chat_task is not None and not self._chat_task.done():
             self.dialogue_state.proposals.clear()
