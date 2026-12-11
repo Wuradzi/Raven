@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+
 import httpx
 from urllib.parse import quote
 
@@ -30,11 +32,14 @@ class WeatherService:
                 "Джерело: сервіс wttr.in."
             )
         current = data["current_condition"][0]
-        description_list = current.get("lang_uk") or current.get("weatherDesc") or [{"value": ""}]
+        description = ((current.get("lang_uk") or current.get("weatherDesc") or [{}])[0].get("value") or "").strip()
+        # Живий тест 11.12.2026: без lang_uk сервіс дає англійське «Patchy rain», яке озвучувалось
+        # українським голосом. Не вигадуємо перекладу: без українського опису пропускаємо його.
+        description = f"{description}. " if re.search(r"[а-яіїєґ]", description, re.I) else ""
         return (
             f"Погода для міста {city}: зараз {current['temp_C']} градусів, "
             f"відчувається як {current.get('FeelsLikeC', '?')}. "
-            f"{description_list[0]['value']}. "
+            f"{description}"
             f"Вологість {current.get('humidity', '?')} відсотків. "
             "Джерело: сервіс wttr.in."
         )

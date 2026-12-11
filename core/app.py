@@ -416,12 +416,32 @@ class RavenApp:
                 if self.web_ui is not None:
                     self.web_ui.publish("response_end")
                 timing.finish()
-                self._wake_gate().touch(time.monotonic())  # розмовне вікно рахується від кінця відповіді
+                self._wake_gate().touch(time.monotonic())
+                self._touch_wake_after_speech()
                 SPEECH_SCOPE.reset(speech_token)
                 CURRENT_TURN.reset(token)
                 self.command_queue.task_done()
                 self.command_idle.set()
                 self._notify_native_ui()
+
+    def _touch_wake_after_speech(self) -> None:
+        """Розмовне вікно рахується від КІНЦЯ озвучення, а не від його початку (живий тест 11.12.2026:
+        при 11-секундній відповіді вікно в 20 с реально лишалось ~9 с)."""
+        gate = self._wake_gate()
+        if not gate.enabled:
+            return
+
+        async def _after():
+            try:
+                await self.speaker.wait_until_idle()
+            except Exception:  # зупинка чи завершення: вікно просто не продовжується
+                return
+            gate.touch(time.monotonic())
+
+        task = asyncio.ensure_future(_after())
+        tasks = self.__dict__.setdefault('_wake_tasks', set())
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
 
     def _wake_gate(self) -> WakeWordGate:
         gate = getattr(self, 'wake_gate', None)

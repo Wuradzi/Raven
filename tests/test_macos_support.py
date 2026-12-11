@@ -517,3 +517,18 @@ class WeatherDirectRequestTests(unittest.TestCase):
         for phrase in ("Яка зараз погода в Луцьку?", "Яка завтра погода у Львові", "Яка погода в Луцьку"):
             self.assertTrue(direct_request(phrase, "weather"), phrase)
         self.assertFalse(direct_request("Мені подобається яка зараз погода", "weather"))
+
+
+class WeatherDescriptionLanguageTests(unittest.TestCase):
+    def _text(self, current):
+        from services.web.weather import WeatherService
+        data = {"current_condition": [dict({"temp_C": "4", "FeelsLikeC": "0", "humidity": "80"}, **current)]}
+        return WeatherService.summarize(data, "Одеса", "now")
+
+    def test_english_description_is_not_spoken(self):
+        text = self._text({"weatherDesc": [{"value": "Patchy rain nearby"}]})
+        self.assertNotIn("Patchy", text)
+        self.assertIn("4 градусів", text)
+
+    def test_ukrainian_description_is_kept(self):
+        self.assertIn("Хмарно", self._text({"lang_uk": [{"value": "Хмарно"}]}))

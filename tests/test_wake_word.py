@@ -51,3 +51,30 @@ class WakeWordTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class WindowAfterSpeechTests(unittest.IsolatedAsyncioTestCase):
+    async def test_window_is_extended_when_speech_ends(self):
+        import asyncio
+        from types import SimpleNamespace
+        from core.app import RavenApp
+        release = asyncio.Event()
+
+        class Speaker:
+            async def wait_until_idle(self):
+                await release.wait()
+
+        gate = WakeWordGate(True, 20.0)
+        app = SimpleNamespace(speaker=Speaker(), _wake_gate=lambda: gate)
+        RavenApp._touch_wake_after_speech(app)
+        self.assertEqual(gate._open_until, 0.0)       # поки Raven говорить, нічого не продовжено
+        release.set()
+        await asyncio.sleep(0.01)
+        self.assertGreater(gate._open_until, 0.0)     # після кінця озвучення вікно відкрито
+
+    async def test_disabled_gate_schedules_nothing(self):
+        from types import SimpleNamespace
+        from core.app import RavenApp
+        app = SimpleNamespace(speaker=None, _wake_gate=lambda: WakeWordGate(False))
+        RavenApp._touch_wake_after_speech(app)
+        self.assertFalse(getattr(app, '_wake_tasks', None))
