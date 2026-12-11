@@ -278,6 +278,8 @@ def short_clarification(text):
     return (1 <= len(text) <= 100 and len(text.split()) <= 8 and text.isprintable()
             and not SENSITIVE_REQUEST.search(text) and redact_user_text(text) == text
             and not MULTI_ACTION.search(text)
+            # Нове прохання чи питання, а не відповідь-уточнення (живий тест 11.12.2026).
+            and not re.match(r"\s*(?:розкажи|поясни|скажи|покажи|напиши|прочитай|що|як|чому|де|коли|хто|навіщо|скільки)\b", text, re.I)
             and not re.search(r"\b(?:не|ні|скасуй|скасувати|замість|відкрий|видали|запусти)\b", text, re.I)
             and not any(c in text for c in '"«»“”`{}'))
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import re
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from core.models import SkillResult
 
@@ -19,17 +20,21 @@ def can_handle(command, services):
 
 def parse_due(command: str):
     import dateparser
+    from dateparser.search import search_dates
 
-    return dateparser.parse(
-        command,
-        languages=["uk"],
-        settings={
-            "PREFER_DATES_FROM": "future",
-            "RETURN_AS_TIMEZONE_AWARE": True,
-            "TIMEZONE": "Europe/Kyiv",
-            "TO_TIMEZONE": "UTC",
-        },
-    )
+    settings = {
+        "PREFER_DATES_FROM": "future",
+        "RETURN_AS_TIMEZONE_AWARE": True,
+        "TIMEZONE": "Europe/Kyiv",
+        "TO_TIMEZONE": "UTC",
+    }
+    due = dateparser.parse(command, languages=["uk"], settings=settings)
+    if due is not None:
+        return due
+    # Живий тест 11.12.2026: «нагадай перевірити тест завтра о 15:00» цілим реченням не
+    # розбирається; шукаємо в ньому вираз часу.
+    found = search_dates(command, languages=["uk"], settings=settings)
+    return found[0][1] if found else None
 
 
 async def handle(command, context, services):
@@ -87,6 +92,6 @@ async def handle(command, context, services):
         if due is None:
             return SkillResult(True, "Не вдалося визначити дату. Повторіть точніше.")
         store.add(raw_command, due.astimezone(timezone.utc), recurrence=recurrence)
-        return SkillResult(True, f"Нагадування створено на {due:%d.%m.%Y %H:%M}.", {"command_type": "reminder_create"})
+        return SkillResult(True, f"Нагадування створено на {due.astimezone(ZoneInfo('Europe/Kyiv')):%d.%m.%Y %H:%M}.", {"command_type": "reminder_create"})
 
     return SkillResult(False)

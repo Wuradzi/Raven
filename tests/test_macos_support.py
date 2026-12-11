@@ -485,3 +485,27 @@ class DependencyAndScriptTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ScopedClarificationLeakTests(unittest.TestCase):
+    def test_new_request_is_not_a_clarification_reply(self):
+        from core.natural_turn import short_clarification
+        self.assertFalse(short_clarification("Розкажи довгу історію про воронів"))
+        self.assertFalse(short_clarification("Що таке Piper"))
+        self.assertTrue(short_clarification("Калькулятор"))
+
+
+class NotesAndRemindersTests(unittest.TestCase):
+    def test_free_sentence_date_is_found(self):
+        from skills.reminders.skill import parse_due
+        self.assertIsNotNone(parse_due("нагадай перевірити тест завтра о 15:00"))
+        self.assertIsNotNone(parse_due("нагадай перевірити тест через дві години"))
+        self.assertIsNone(parse_due("нагадай перевірити тест"))
+
+    def test_typed_note_request_reaches_the_notes_skill_without_command_prefix(self):
+        from core.processor import NOTE_OR_REMINDER
+        for phrase in ("запиши нотатку тест: текст", "створи нотатку тест: текст", "нагадай через 5 хвилин чай",
+                       "прочитай останню нотатку"):
+            self.assertTrue(NOTE_OR_REMINDER.match(phrase), phrase)
+        for phrase in ("знайди файл нотатки", "не створюй нотатку", "розкажи про нотатки"):
+            self.assertFalse(NOTE_OR_REMINDER.match(phrase), phrase)

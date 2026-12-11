@@ -36,6 +36,10 @@ VOICE_INPUT_PROMPT = (
 )
 
 logger = logging.getLogger(__name__)
+# Явні друковані команди нотаток і нагадувань (див. _natural_local_shortcut).
+NOTE_OR_REMINDER = re.compile(
+    r"(?:(?:запиши|створи|прочитай|редагуй|знайди|познач|видали)\s+(?:останню\s+)?нотат\w*"
+    r"|(?:нагадай|нагадуй|скасуй нагадування|покажи нагадування)\b).*", re.I | re.S)
 
 COMMAND_PREFIX = re.compile(
     r"^команда\b(?:\s*[:,-]\s*|\s+)?(.*)$",
@@ -1078,6 +1082,16 @@ class CommandProcessor:
             result = await execute_intent(CommandIntent("prepare_workplace", {}), context)
             result.data["natural_action"] = True
             return result
+        # Нотатки й нагадування: явна друкована команда йде до власних навичок (без моделі),
+        # як і з префіксом «Команда». Голос сюди не потрапляє: пошкоджене STT нічого не записує.
+        if (context.source != "voice" and not scoped and NOTE_OR_REMINDER.match(local_request)
+                and not MULTI_ACTION.search(local_request)):
+            allowed = {"notes", "reminders"} & set(self.services.get("enabled_skills", set()))
+            if allowed:
+                result = await self._route_local(local_request.lower(), context, allowed, raw_command=local_request)
+                if result.handled:
+                    result.data["natural_action"] = True
+                    return result
         # A complete, literal installed-app request does not need model inference.
         # No speculative launch: the SAME validator, approval and result checks run.
         intent = await self._resolve_exact_app(request) if not scoped else None
@@ -1184,7 +1198,8 @@ class CommandProcessor:
     def _remember_natural_question(self, turn, answer, request, model_text, pending, scoped):
         """Keep a scoped clarification so a short follow-up can complete the same request."""
         scope = pending["tool"] if scoped else request_scope(request)
-        if scope and (turn.kind == "clarify" or (turn.kind == "chat" and "?" in answer)):
+        generic = re.search(r"чим (?:ще )?(?:можу допомогти|займемося)", answer, re.I)
+        if scope and (turn.kind == "clarify" or (turn.kind == "chat" and "?" in answer and not generic)):
             self._natural_pending = {"expires": time.monotonic() + 120, "tool": scope,
                                      "request": model_text[:1600] if scoped else request,
                                      "question": answer[:500]}
