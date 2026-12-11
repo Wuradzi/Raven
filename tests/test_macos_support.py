@@ -509,3 +509,11 @@ class NotesAndRemindersTests(unittest.TestCase):
             self.assertTrue(NOTE_OR_REMINDER.match(phrase), phrase)
         for phrase in ("знайди файл нотатки", "не створюй нотатку", "розкажи про нотатки"):
             self.assertFalse(NOTE_OR_REMINDER.match(phrase), phrase)
+
+
+class WeatherDirectRequestTests(unittest.TestCase):
+    def test_weather_question_with_time_word_is_a_direct_request(self):
+        from core.natural_turn import direct_request
+        for phrase in ("Яка зараз погода в Луцьку?", "Яка завтра погода у Львові", "Яка погода в Луцьку"):
+            self.assertTrue(direct_request(phrase, "weather"), phrase)
+        self.assertFalse(direct_request("Мені подобається яка зараз погода", "weather"))
