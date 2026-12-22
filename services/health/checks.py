@@ -73,6 +73,17 @@ def models(settings):
     return rows
 
 
+def piper_rows(settings):
+    """Обраний Piper без пакета чи моделі: без резерву Raven мовчить, тож це FAIL, а не WARN."""
+    if settings.tts_engine != 'piper':
+        return []
+    from services.tts.piper_voice import readiness
+    ready, reason = readiness(settings.paths.models_dir, settings.tts_piper_voice)
+    status = 'PASS' if ready else 'WARN' if settings.tts_piper_fallback else 'FAIL'
+    return [check('Piper TTS', status, reason, voice=settings.tts_piper_voice,
+                  fallback_to_system=settings.tts_piper_fallback)]
+
+
 def doctor(root, *, probe_audio=False, test_tts=True):
     from services.platform import resolve_platform
     target = resolve_platform().report()
@@ -125,6 +136,7 @@ def doctor(root, *, probe_audio=False, test_tts=True):
     rows.extend(audio)
     tts = tts_self_test(settings) if test_tts else check('TTS', 'NOT_TESTED', 'synthesis not requested')
     rows.append(tts)
+    rows.extend(piper_rows(settings))
     # Presence only, never issue healthcheck requests.
     from dotenv import dotenv_values
     keys = dotenv_values(settings.paths.env_file) if settings.paths.env_file.exists() else {}

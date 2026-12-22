@@ -66,6 +66,12 @@ class BargeInMonitor:
             self._model = Model(str(self.model_path))
         return KaldiRecognizer(self._model, self.rate)
 
+    @staticmethod
+    def _heard(recognizer, data: bytes) -> str:
+        if recognizer.AcceptWaveform(data):
+            return json.loads(recognizer.Result()).get("text", "")
+        return json.loads(recognizer.PartialResult()).get("partial", "")
+
     def _run(self) -> None:
         try:
             import sounddevice as sd
@@ -87,18 +93,14 @@ class BargeInMonitor:
                         data = blocks.get(timeout=0.1)
                     except queue.Empty:
                         continue
-                    if recognizer.AcceptWaveform(data):
-                        text = json.loads(recognizer.Result()).get("text", "")
-                    else:
-                        text = json.loads(recognizer.PartialResult()).get("partial", "")
+                    text = self._heard(recognizer, data)
                     if text and text != last:
                         last = text
                         logger.info("barge_in.heard words=%d", len(text.split()))
-                    if text:
-                        if is_stop_phrase(text):
-                            logger.info("barge_in.stop phrase_matched=true")
-                            if self.on_stop is not None:
-                                self.on_stop()
-                            return
+                    if text and is_stop_phrase(text):
+                        logger.info("barge_in.stop phrase_matched=true")
+                        if self.on_stop is not None:
+                            self.on_stop()
+                        return
         except Exception:
             logger.exception("barge_in monitor failed")

@@ -5,7 +5,6 @@ Confidence не вигадується; пошкоджене мовлення п
 import asyncio
 import unittest
 from dataclasses import replace
-from types import SimpleNamespace
 
 from core.action_policy import PolicyOutcome
 from core.app import RavenApp

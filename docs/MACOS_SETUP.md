@@ -79,7 +79,8 @@ bash scripts/install_macos.sh
 ```
 
 Параметри: `--install-brew-deps` (виконати `brew install`), `--with-whisper`, `--with-native-ui`,
-`--with-vision`, `--check-only` (лише перевірка). Інший Python: `RAVEN_PYTHON=/path/python3.12 bash scripts/install_macos.sh`.
+`--with-vision`, `--check-only` (лише перевірка). Якщо в `config.json` уже обрано `tts.engine: "piper"`, скрипт ставить і
+`requirements_piper.txt`; готовність голосу показує рядок `Piper TTS` у `--doctor`. Інший Python: `RAVEN_PYTHON=/path/python3.12 bash scripts/install_macos.sh`.
 
 Ручний еквівалент:
 

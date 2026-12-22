@@ -53,6 +53,15 @@ class HealthQoLTests(unittest.TestCase):
         self.assertEqual(exit_code(rows), 1)
         self.assertNotIn('private-secret', str(rows))
 
+    def test_piper_row_fails_only_when_silence_is_the_result(self):
+        from dataclasses import replace
+        from services.health.checks import piper_rows
+        self.assertEqual(piper_rows(self.settings), [])
+        for ready, fallback, expected in ((False, False, 'FAIL'), (False, True, 'WARN'), (True, False, 'PASS')):
+            settings = replace(self.settings, tts_engine='piper', tts_piper_fallback=fallback)
+            with patch('services.tts.piper_voice.readiness', return_value=(ready, 'причина')):
+                self.assertEqual([row['status'] for row in piper_rows(settings)], [expected])
+
     def test_optional_escalation_missing_warns(self):
         model = dict(active=True, role='escalation', profile='quality', present=False)
         with patch('services.health.checks.models', return_value=[model]), \

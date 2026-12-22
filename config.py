@@ -451,6 +451,16 @@ def _validate_stt_endpoint(stt: dict[str, Any]) -> None:
         raise ConfigError('Whisper budgets: 0 < soft <= hard <= 60000 ms')
 
 
+def _validate_voice_gates(config: dict[str, Any]) -> None:
+    if type(config["barge_in"].get("enabled")) is not bool:
+        raise ConfigError("barge_in.enabled має бути boolean")
+    wake = config["wake_word"]
+    if type(wake["enabled"]) is not bool:
+        raise ConfigError("wake_word.enabled має бути boolean")
+    if not _seconds_in_range(wake["window_seconds"], 300):
+        raise ConfigError("wake_word.window_seconds має бути від 0 до 300")
+
+
 def _validate_timeouts(config: dict[str, Any]) -> None:
     if int(config["stt"]["whisper"]["beam_size"]) <= 0:
         raise ConfigError("stt.whisper.beam_size має бути додатним")
@@ -458,14 +468,7 @@ def _validate_timeouts(config: dict[str, Any]) -> None:
         raise ConfigError("stt.whisper.cpu_threads має бути невід'ємним; 0 означає автоматичний вибір")
     if int(config["confirmation_timeout_seconds"]) <= 0:
         raise ConfigError("confirmation_timeout_seconds має бути додатним")
-    if type(config["barge_in"].get("enabled")) is not bool:
-        raise ConfigError("barge_in.enabled має бути boolean")
-    wake = config["wake_word"]
-    if type(wake["enabled"]) is not bool:
-        raise ConfigError("wake_word.enabled має бути boolean")
-    if isinstance(wake["window_seconds"], bool) or not isinstance(wake["window_seconds"], (int, float)) \
-            or not 0 <= wake["window_seconds"] <= 300:
-        raise ConfigError("wake_word.window_seconds має бути від 0 до 300")
+    _validate_voice_gates(config)
     if int(config["llm"]["timeout_seconds"]) <= 0:
         raise ConfigError("llm.timeout_seconds має бути додатним")
     if int(config["llm"]["total_timeout_seconds"]) <= 0:

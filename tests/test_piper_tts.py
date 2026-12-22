@@ -54,7 +54,8 @@ class ConfigAndSelectionTests(unittest.TestCase):
                 self.assertIn('download_piper_voice.py lada', reason)
                 onnx, config = piper_voice.model_paths(Path(folder), 'lada')
                 onnx.parent.mkdir(parents=True)
-                onnx.write_bytes(b'x'); config.write_text('{}')
+                onnx.write_bytes(b'x')
+                config.write_text('{}')
                 self.assertEqual(readiness(Path(folder), 'lada'), (True, 'Готово'))
         self.assertEqual(readiness(Path('.'), 'nobody')[0], False)
 
@@ -115,7 +116,9 @@ class SpeakerFallbackTests(unittest.TestCase):
         def write(key, text, path, speed):
             import wave
             with wave.open(str(path), 'wb') as wav:
-                wav.setnchannels(1); wav.setsampwidth(2); wav.setframerate(22050)
+                wav.setnchannels(1)
+                wav.setsampwidth(2)
+                wav.setframerate(22050)
                 wav.writeframes(b'\x00\x01' * 22050)
 
         with patch('services.tts.piper_voice.PiperSynth') as synth:

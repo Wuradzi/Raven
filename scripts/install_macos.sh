@@ -94,6 +94,13 @@ if [ "$CHECK_ONLY" = 0 ]; then
   .venv/bin/python -m pip install --upgrade pip
   # One file installs everything (core, Groq, pyobjc, Qt, Whisper, sherpa-onnx, vision, extra LLMs).
   .venv/bin/python -m pip install -r requirements_mac.txt
+  # Piper лишається необов'язковим: лише якщо його вже обрано в config.json (інакше Raven мовчатиме).
+  if [ -f config.json ] && .venv/bin/python -c 'import json, sys
+tts = json.load(open("config.json", encoding="utf-8")).get("tts", {})
+sys.exit(0 if tts.get("engine") == "piper" else 1)' 2>/dev/null; then
+    say "У config.json обрано голос Piper — встановлюю piper-tts."
+    .venv/bin/python -m pip install -r requirements_piper.txt
+  fi
 fi
 
 # --- 4. Local config and .env (never overwritten) ---------------------------

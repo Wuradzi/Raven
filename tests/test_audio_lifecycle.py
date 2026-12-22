@@ -353,6 +353,25 @@ class VoiceTurnContractTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(app.command_queue.empty())
             app.processor.process.assert_not_awaited()
 
+    async def test_processor_failure_does_not_stop_the_command_loop(self):
+        app = self.app()
+        app.processor.process = AsyncMock(side_effect=[ValueError('private detail'), SkillResult(True, 'готово')])
+        with self.assertLogs('core.app', 'ERROR'):
+            await app._enqueue_command('перша', 'text', 1.0)
+            await app._enqueue_command('друга', 'text', 1.0)
+            task = asyncio.create_task(app._command_loop())
+            try:
+                await asyncio.wait_for(app.command_queue.join(), 1)
+                self.assertFalse(task.done())
+            finally:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+        self.assertEqual(app.processor.process.await_count, 2)
+        spoken = [call.args[0] for call in app.speaker.say.await_args_list]
+        self.assertIn('Виконання не підтверджено', spoken[0])
+        self.assertNotIn('private detail', spoken[0])
+        self.assertEqual(spoken[1], 'готово')
+
     async def test_low_confidence_voice_never_reaches_processor(self):
         for confidence in (.1, float('nan')):
             app = self.app()

@@ -15,7 +15,7 @@ from core.stt_listener import SpeechListener
 from core.wake_word import WakeWordGate
 from core.metrics import MetricsCollector
 from core.performance import CURRENT_TURN, DISABLED_PERFORMANCE, PerformanceRecorder, TurnTiming
-from core.models import RecognitionResult, TurnEnvelope
+from core.models import RecognitionResult, SkillResult, TurnEnvelope
 from core.recognition_policy import RecognitionPolicy
 from core.console import correlated_console_input, console_print
 from core.processor import COMMAND_PREFIX, STOP_SPEECH, PAUSE_CONVERSATION, CommandProcessor
@@ -325,6 +325,16 @@ class RavenApp:
         if result.data.get("permission_hint"):
             self.web_ui.publish("permission", target=str(result.data["permission_hint"])[:40])
 
+    async def _process_turn(self, turn: TurnEnvelope) -> SkillResult:
+        """Збій одного ходу не зупиняє цикл команд і Core; результат дії не вигадуємо."""
+        try:
+            return await self.processor.process(turn, self.confirmation.ask)
+        except Exception:
+            logger.exception("Turn processing failed")
+            return SkillResult(True, "Внутрішня помилка під час обробки запиту. Виконання не підтверджено; "
+                                     "перевірте результат, перш ніж повторювати.",
+                               {"command_type": "internal_error", "success": False})
+
     async def _command_loop(self) -> None:
         while self.running:
             turn = await self.command_queue.get()
@@ -377,10 +387,7 @@ class RavenApp:
                     if unscored_chat:
                         logger.info('stt.unscored_chat confidence_available=false action_eligible=false')
 
-                result = await self.processor.process(
-                    turn,
-                    self.confirmation.ask,
-                )
+                result = await self._process_turn(turn)
                 # Content-free route trace (roadmap phase 0): which path a turn took, never its text.
                 logger.info('turn.route source=%s engine=%s scored=%s eligible=%s type=%s route=%s natural_action=%s',
                             source, turn.stt_engine, turn.confidence_available, turn.action_eligible,
@@ -480,6 +487,13 @@ class RavenApp:
             gate = self.wake_gate = WakeWordGate(False)
         return gate
 
+    def _wake_text(self, result: RecognitionResult) -> str:
+        """Текст після фільтра слова активації; '' — далі не передавати (немає слова або сказано лише його)."""
+        text = self._wake_gate().accept(result.text, time.monotonic())
+        if text is None:
+            logger.info('voice_input_discarded reason=no_wake_word engine=%s', result.engine)
+        return text or ''
+
     async def _voice_loop(self) -> None:
         while self.running:
             try:
@@ -537,12 +551,9 @@ class RavenApp:
                     f"[VOICE/{result.engine} {confidence_label}] "
                     f"{redact_user_text(result.text)}"
                 )
-                repaired_text = self._wake_gate().accept(result.text, time.monotonic())
-                if repaired_text is None:
-                    logger.info('voice_input_discarded reason=no_wake_word engine=%s', result.engine)
-                    continue
+                repaired_text = self._wake_text(result)
                 if not repaired_text:
-                    continue  # лише слово активації: вікно відкрито, чекаємо прохання
+                    continue
                 self.command_idle.clear()
                 if self.web_ui is not None:
                     self.web_ui.publish("user", repaired_text, source="voice")
