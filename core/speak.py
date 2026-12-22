@@ -13,7 +13,7 @@ from pathlib import Path
 from core.tts_cache import TTSCache
 from core.console import console_print
 from services.platform import resolve_platform
-from core.speech_text import SpeechBuffer
+from core.speech_text import SpeechBuffer, without_citations
 from core.performance import CURRENT_TURN, DISABLED_PERFORMANCE, TurnTiming
 
 logger = logging.getLogger(__name__)
@@ -158,7 +158,7 @@ class Speaker:
                 self.on_text(text)
             if not self.platform.supports('tts'):
                 return
-            for part in SpeechBuffer().feed(text, final=True):
+            for part in SpeechBuffer().feed(without_citations(text), final=True):
                 if generation != self.generation or self._closing:
                     return
                 timing = CURRENT_TURN.get()

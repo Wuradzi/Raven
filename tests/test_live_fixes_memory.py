@@ -226,7 +226,7 @@ class AssistantModeTests(unittest.IsolatedAsyncioTestCase):
     def test_filler_setting_is_validated(self):
         from config import ConfigError, default_config, validate_config
         config = default_config()
-        self.assertEqual(config["llm"]["filler_seconds"], 2.5)
+        self.assertEqual(config["llm"]["filler_seconds"], 5.0)
         for bad in (-1, 31, True, "2"):
             with self.subTest(value=bad):
                 config["llm"]["filler_seconds"] = bad

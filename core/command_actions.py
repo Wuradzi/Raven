@@ -20,7 +20,7 @@ UNCONFIRMED_TOOLS = frozenset({"web_search", "weather", "open_app", "media_contr
 # Roadmap phase 4 (E267: file search ≈ 15 s, web 10–30 s in silence). One spoken status,
 # only by voice and only for the work itself, never while a confirmation is awaited.
 LONG_ACTION_STATUS = "Ще шукаю."
-LONG_ACTION_STATUS_SECONDS = 7.0
+LONG_ACTION_STATUS_SECONDS = 12.0
 
 
 async def with_status(work, context, delay=None):

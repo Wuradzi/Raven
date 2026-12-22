@@ -4,6 +4,13 @@ from __future__ import annotations
 
 import re
 
+_CITATIONS = re.compile(r"[ \t]*\bДжерела: \d+(?:, \d+)*\.(?=\s|$)")
+
+
+def without_citations(text: str) -> str:
+    """Номери джерел після абзаців вебвідповіді лишаються на екрані, але не озвучуються."""
+    return _CITATIONS.sub("", text)
+
 
 class SpeechBuffer:
     def __init__(self, max_chars: int = 240):

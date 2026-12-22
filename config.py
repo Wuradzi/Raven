@@ -112,7 +112,7 @@ class Settings:
     llm_models: dict[str, str] = field(default_factory=dict)
     llm_timeout_seconds: int = 10
     llm_total_timeout_seconds: int = 90
-    llm_filler_seconds: float = 2.5
+    llm_filler_seconds: float = 5.0
     llm_first_text_timeout_seconds: float = 5.0
     llm_failures_before_switch: int = 3
     history_limit: int = 12
@@ -214,7 +214,7 @@ def default_config(*, fresh: bool = True) -> dict[str, Any]:
             "order": ["gemini", "groq", "openai", "anthropic", "ollama"],
             "timeout_seconds": 10,
             "total_timeout_seconds": 90,
-            "filler_seconds": 2.5,
+            "filler_seconds": 5.0,
             "first_text_timeout_seconds": 5.0,
             "failures_before_switch": 3,
             "history_limit": 12,
