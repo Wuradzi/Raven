@@ -1,8 +1,9 @@
 """Knowledge base phase 2: plan an import from the local folder (data/knowledge/).
 
-Read-only: the plan is shown to the user and applied by KnowledgeStore only
-after confirmation. No background scanning, no symlinks, no files outside the
-folder, no secrets. Same formats and size limit as the document reader.
+Read-only: a plan is applied by KnowledgeStore. New and changed files are applied
+automatically (user decision 22.12.2026); removals only through the confirmed voice
+command, so a temporarily missing folder never empties the base. No symlinks, no files
+outside the folder, no secrets. Same formats and size limit as the document reader.
 """
 from __future__ import annotations
 
@@ -85,6 +86,27 @@ def _files(folder: Path):
         for name in sorted(names):
             if not name.startswith("."):
                 yield Path(root) / name
+
+
+def folder_signature(folder: Path) -> tuple:
+    """Cheap change marker (name, size, mtime) without reading file contents."""
+    rows = []
+    for path in _files(folder):
+        try:
+            info = path.lstat()
+        except OSError:
+            continue
+        rows.append((path.relative_to(folder).as_posix(), info.st_size, info.st_mtime_ns))
+        if len(rows) > MAX_FILES:
+            break
+    return tuple(rows)
+
+
+def plan_automatic_import(folder: Path, existing: dict[str, str]) -> ImportPlan:
+    """New and changed files only; vanished files keep their entries until the confirmed command."""
+    plan = plan_import(folder, existing)
+    plan.removed = set()
+    return plan
 
 
 def plan_import(folder: Path, existing: dict[str, str]) -> ImportPlan:

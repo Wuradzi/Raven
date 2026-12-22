@@ -39,6 +39,7 @@ from services.web.weather import WeatherService
 from services.platform import resolve_platform
 
 logger = logging.getLogger(__name__)
+KNOWLEDGE_SYNC_SECONDS = 5
 
 
 def _confidence_label(result, unavailable: str = 'n/a') -> str:
@@ -198,6 +199,7 @@ class RavenApp:
             asyncio.create_task(self._command_loop(), name="commands"),
             asyncio.create_task(self._reminder_loop(), name="reminders"),
             asyncio.create_task(self._barge_in_loop(), name="barge-in"),
+            asyncio.create_task(self._knowledge_loop(), name="knowledge-files"),
             asyncio.create_task(
                 self._initialize_backends(),
                 name="backend-initialization",
@@ -955,6 +957,39 @@ class RavenApp:
         if was_busy:
             await self.speaker.wait_until_idle()
             await asyncio.sleep(self.settings.stt_post_tts_pause_seconds)
+
+    async def _knowledge_loop(self) -> None:
+        """Файли з data/knowledge читаються самі: при запуску й після кожної зміни теки."""
+        store = self.services.get("knowledge")
+        folder = getattr(store, "import_folder", None)
+        if folder is None:
+            return
+        seen, failed = None, False
+        while self.running:
+            try:
+                seen = await self._sync_knowledge(store, folder, seen)
+                failed = False
+            except Exception:  # збій імпорту не має зупиняти Core; той самий збій — один запис у журналі
+                if not failed:
+                    logger.exception("Knowledge folder sync failed")
+                failed = True
+            await asyncio.sleep(KNOWLEDGE_SYNC_SECONDS)
+
+    async def _sync_knowledge(self, store, folder, seen):
+        """Нова позначка теки; незмінену теку не читаємо."""
+        from services.storage.knowledge_import import folder_signature, plan_automatic_import
+        folder.mkdir(parents=True, exist_ok=True)
+        signature = await asyncio.to_thread(folder_signature, folder)
+        if signature == seen:
+            return seen
+        plan = await asyncio.to_thread(plan_automatic_import, folder, store.imported_files())
+        if plan.has_changes:
+            counts = store.apply_import(plan)  # у потоці Core: без перегонів з іншими змінами пам'яті
+            console_print(f"База знань: прочитано нових файлів {counts['added']}, оновлено {counts['updated']}.")
+        if plan.skipped:
+            logger.info("Knowledge folder skipped=%d reasons=%s", len(plan.skipped),
+                        ",".join(sorted(set(plan.skipped.values()))))
+        return signature
 
     async def _reminder_loop(self) -> None:
         store = self.services["reminders"]

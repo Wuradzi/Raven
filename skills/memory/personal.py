@@ -65,10 +65,13 @@ def fact_text(key, value):
 
 def memory_listing(items, references):
     """Одна пам'ять: факти про користувача й, якщо є, довідки з бази знань в одному переліку."""
-    lines = [fact_text(i['key'], i['value']) for i in items[:20]]
+    from skills.memory.memo import MEMORY_FILE, memo_text
+    content = memo_text(references)
+    lines = [f"У файлі пам'яті: {content[:600]}"] if content else []
+    lines += [fact_text(i['key'], i['value']) for i in items[:20]]
     if references is not None:
         from skills.memory.knowledge import reference_labels
-        labels = reference_labels(references)
+        labels = reference_labels(references, skip=MEMORY_FILE if content else None)
         if labels:
             lines.append('Довідки: ' + '; '.join(labels[:20]) + '.')
     return '\n'.join(lines) or 'Збережених фактів поки немає.'

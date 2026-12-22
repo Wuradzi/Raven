@@ -146,10 +146,12 @@ CONTROL_PROMPTS = {
 
 
 LOCAL_OFFER_TTL = 90
+_MEMO_CANCEL = re.compile(r'(?:ні|нічого|не треба|скасуй|відміна|скасувати)', re.I)
 _OFFER_REFUSAL = re.compile(r'(?:ні|не треба|не потрібно|скасуй|відміна|не роби цього)')
 
 
 class CommandProcessor:
+    _memo_until = 0.0  # до цього часу наступна репліка — продиктований запис для файлу пам'яті
     _local_offer = None  # (CommandIntent, deadline): коротке питання після розмовного прохання
     _turn_confirm = None  # None: підтвердження не запитували; True/False: відповідь користувача
     JOURNAL_LIMIT = 30
@@ -219,19 +221,9 @@ class CommandProcessor:
         state = self.services["state"]
         mode = state.get("mode", "chat")
         document_text = COMMAND_PREFIX.sub(r'\1', raw_text) if COMMAND_PREFIX.match(raw_text) else raw_text
-        if (mode == 'chat' and 'files' in self.services.get('enabled_skills', set())
-                and self.documents.accepts(document_text)):
-            if not gate.explicit_local_request:
-                self.documents.pending = None
-                return SkillResult(True, 'Повторіть прохання прочитати файл повністю або введіть його текстом.')
-            context = CommandContext(self.settings, self.services, confirm, source, raw_text=document_text,
-                                     turn_id=input_turn.turn_id if input_turn else None)
-            result = await self.documents.handle(document_text, context)
+        if mode == 'chat':
+            result = await self._document_turn(document_text, gate, source, confirm, input_turn)
             if result is not None:
-                self._natural_pending = None
-                self.dialogue_state.proposals.clear()
-                if self.services.get('tasks') is not None:
-                    self.services['tasks'].clear()
                 return result
         result = await self._early_reply(raw_text, gate, mode, source, confirm, input_turn)
         if result is not None:
@@ -301,6 +293,43 @@ class CommandProcessor:
 
         return self._finish_turn(result, provider, success, raw_text, local_raw, source, started, state)
 
+    async def _document_turn(self, text, gate, source, confirm, input_turn):
+        """Прохання прочитати файл: спершу імпортований у базу знань, потім локальний документ; None — інша репліка."""
+        name = self._imported_file_name(text)
+        if name is None and not ('files' in self.services.get('enabled_skills', set())
+                                 and self.documents.accepts(text)):
+            return None
+        if not gate.explicit_local_request:
+            self.documents.pending = None
+            return SkillResult(True, 'Повторіть прохання прочитати файл повністю або введіть його текстом.')
+        if name is not None:
+            from skills.memory.knowledge import imported_file_reply
+            self.documents.pending = None
+            result = imported_file_reply(self.services['knowledge'], name)
+        else:
+            context = CommandContext(self.settings, self.services, confirm, source, raw_text=text,
+                                     turn_id=input_turn.turn_id if input_turn else None)
+            result = await self.documents.handle(text, context)
+        if result is not None:
+            self._natural_pending = None
+            self.dialogue_state.proposals.clear()
+            if self.services.get('tasks') is not None:
+                self.services['tasks'].clear()
+        return result
+
+    def _imported_file_name(self, text):
+        store = self.services.get('knowledge')
+        if store is None or 'memory' not in self.services.get('enabled_skills', set()):
+            return None
+        from skills.memory.knowledge import imported_file_request
+        pending = self.documents.pending
+        waiting = bool(pending and pending['kind'] == 'name' and time.monotonic() < pending['expires'])
+        try:
+            return imported_file_request(text, store.imported_files(), bare=waiting)
+        except OSError:
+            logger.exception('Knowledge file lookup failed')
+            return None
+
     async def _early_reply(self, raw_text, gate, mode, source, confirm, input_turn):
         """Відповіді без виклику моделі: пам'ять, потім відповідь на коротке питання про медіа."""
         result = await self._memory_turn(raw_text, gate, mode, source, confirm, input_turn)
@@ -318,6 +347,9 @@ class CommandProcessor:
         source_reply = self._knowledge_source_reply(memory_text)
         if source_reply is not None:
             return source_reply  # read-only answer from stored entries, no model
+        memo = self._memo_request(memory_text, source)
+        if memo is not None:
+            return await self._memo_turn(memo, gate, confirm, source, input_turn)
         # Knowledge phrases first: «Запам'ятай як довідку» must not become a personal fact.
         knowledge_request = (parse_knowledge_request(memory_text)
                              if self.services.get('knowledge') is not None else None)
@@ -332,6 +364,60 @@ class CommandProcessor:
         if knowledge_request is not None:
             return await self._knowledge_turn(knowledge_request, context)
         return await self._personal_memory_turn(memory_request, context)
+
+    def _memo_store(self):
+        """База знань із текою файлу пам'яті або None (тоді діє попереднє зберігання фактів)."""
+        store = self.services.get('knowledge')
+        return store if getattr(store, 'import_folder', None) is not None else None
+
+    def _memo_request(self, text, source):
+        """(дія, текст) для файлу пам'яті або None. Диктовка чекає лише на наступну репліку."""
+        waiting, self._memo_until = time.monotonic() < self._memo_until, 0.0
+        if self._memo_store() is None:
+            return None
+        from skills.memory.knowledge import parse_knowledge_request
+        from skills.memory.memo import memo_content, memory_operation, parse_memo, reference_operation
+        from skills.memory.personal import parse_request
+        reference = parse_knowledge_request(text)
+        if reference is not None:
+            return reference_operation(reference)
+        content = parse_memo(text)
+        if content is not None:
+            return 'add', content
+        request = parse_request(text)
+        if request is None:
+            dictated = waiting and not text.rstrip().endswith('?') and not direct_request(text, '')
+            return ('add', memo_content(text)) if dictated else None
+        return memory_operation(request)
+
+    async def _memo_turn(self, memo, gate, confirm, source, input_turn):
+        from skills.memory.memo import add_memo, clear_memo, forget_memo
+        if not gate.explicit_local_request:
+            return SkillResult(True, 'Повторіть запит пам’яті повністю або введіть його текстом.')
+        operation, content = memo
+        if operation == 'add' and _MEMO_CANCEL.fullmatch(content):
+            return SkillResult(True, 'Нічого не записав.', {'command_type': 'memo_cancelled'})
+        if operation == 'add' and not content:
+            self._memo_until = time.monotonic() + 60
+            return SkillResult(True, "Що записати у файл пам'яті?", {'command_type': 'memo_prompt'})
+        context = CommandContext(self.settings, self.services, confirm, source, raw_text=content,
+                                 turn_id=input_turn.turn_id if input_turn else None)
+        store = self._memo_store()
+        try:
+            if operation == 'add':
+                return await add_memo(store, content, context)
+            if operation == 'clear':
+                return await clear_memo(store, self.services['memory'], context, self._forget_dialog)
+            result = await forget_memo(store, content, context, self._forget_dialog)
+        except OSError:
+            logger.exception('Memory file operation failed')
+            return SkillResult(True, "Не вдалося змінити файл пам'яті. Перевірте теку data/knowledge.")
+        if result is not None:
+            return result
+        # Записи, зроблені до файлу пам'яті або імпортовані з інших файлів, шукаються на старому місці.
+        if operation == 'forget_reference':
+            return await self._knowledge_turn(('forget', content, ''), context)
+        return await self._personal_memory_turn(('forget', content), context)
 
     def _route_remember(self, knowledge_request, memory_request):
         """«Запам'ятай …» без уточнення: довідка без першої особи йде в базу знань, решта — в особисту пам'ять."""
@@ -359,14 +445,21 @@ class CommandProcessor:
             logger.exception('Memory storage operation failed')
             return SkillResult(True, 'Не вдалося завершити зміну пам’яті. Перевірте сховище.')
         if result.data.get('memory_context_reset'):
-            self.documents.clear()
-            self._natural_pending = None
-            self.dialogue_state.proposals.clear()
-            self._last_question = ''
-            self._cache_reply('')
-            if self.services.get('web_answers') is not None:
-                self.services['web_answers'].clear()
+            self._clear_dialog_state()
         return result
+
+    def _forget_dialog(self):
+        self.llm_manager.new_conversation()
+        self._clear_dialog_state()
+
+    def _clear_dialog_state(self):
+        self.documents.clear()
+        self._natural_pending = None
+        self.dialogue_state.proposals.clear()
+        self._last_question = ''
+        self._cache_reply('')
+        if self.services.get('web_answers') is not None:
+            self.services['web_answers'].clear()
 
     def _knowledge_source_reply(self, text):
         """«Звідки ти це знаєш?» about local data used in the last reply; None otherwise."""
@@ -420,11 +513,12 @@ class CommandProcessor:
         if store is None or 'memory' not in self.services.get('enabled_skills', set()) or direct_request(text, ''):
             return {}
         try:
-            entries = store.search(text)
+            consent = getattr(self.settings, 'knowledge_cloud_files', False) is True
+            entries = store.search(text) or (store.user_file_context(text) if consent else [])
         except OSError:
             logger.exception('Knowledge search failed')
             return {}
-        entries, withheld = _consent_split(entries, getattr(self.settings, 'knowledge_cloud_files', False) is True)
+        entries, withheld = _consent_split(entries, consent)
         self._last_knowledge_ids = [entry['id'] for entry in entries]
         # Source and date stay local: the model must not volunteer them.
         context = [{'id': entry['id'], 'title': entry['title'], 'text': entry['text']} for entry in entries]

@@ -11,6 +11,7 @@ from pathlib import Path
 import signal
 import subprocess
 import sys
+import time
 from urllib.parse import urlsplit
 
 from core.security import sanitized_environment
@@ -48,6 +49,11 @@ def search_failure_reason(exc):
 
 class WebSearchService:
     TIMEOUT_SECONDS = 10
+    # Free engines intermittently answer 200 with an empty page (22.12.2026): the same query
+    # usually succeeds on a repeat. No new attempt starts late enough to hit TIMEOUT_SECONDS often.
+    EMPTY_ATTEMPTS = 3
+    RETRY_WINDOW_SECONDS = 6
+    RETRY_PAUSE_SECONDS = 0.3
 
     def __init__(self, *, backend="auto"):
         if backend not in {"auto", "duckduckgo"}:
@@ -124,6 +130,25 @@ class WebSearchService:
                 backend=backend,
             )
         ][:max_results]
+
+    @classmethod
+    def _search_retrying(cls, query: str, max_results: int, backend="auto") -> list[dict]:
+        """Repeat only an empty answer; every other failure is reported at once."""
+        started = time.monotonic()
+        for attempt in range(1, cls.EMPTY_ATTEMPTS + 1):
+            try:
+                rows = cls._search(query, max_results, backend)
+                if rows:
+                    return rows
+                error = SearchError("no_results")
+            except Exception as exc:
+                if search_failure_reason(exc) != "no_results":
+                    raise
+                error = exc
+            if attempt == cls.EMPTY_ATTEMPTS or time.monotonic() - started >= cls.RETRY_WINDOW_SECONDS:
+                break
+            time.sleep(cls.RETRY_PAUSE_SECONDS)
+        raise error
 
     @staticmethod
     def _short_text(text: str, limit: int) -> str:
@@ -202,7 +227,7 @@ def worker_main():
         backend = request.get("backend", "auto")
         if backend not in {"auto", "duckduckgo"}:
             raise ValueError
-        result = {"rows": WebSearchService._search(query, limit, backend)}
+        result = {"rows": WebSearchService._search_retrying(query, limit, backend)}
     except Exception as exc:
         result = {"error": search_failure_reason(exc)}
     sys.stdout.write(json.dumps(result, ensure_ascii=False))

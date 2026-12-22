@@ -87,6 +87,41 @@ def _fuzzy_request(value):
     return None
 
 
+_FILE_READ = re.compile(r"\b(?:прочитай(?:те)?|покажи|переглянь|що)\b", re.I)
+_FILE_WORD = re.compile(r"файл|документ", re.I)
+SPOKEN_FILE_LIMIT = 600
+
+
+def imported_file_request(text, names, *, bare=False):
+    """Назва імпортованого файлу, вміст якого просять прочитати, або None.
+
+    Потрібні слово читання й повна назва з розширенням («прочитай info.txt», «що всередині файлу info.txt»)
+    або назва без розширення разом зі словом «файл». `bare` — відповідь на «Який файл прочитати?».
+    """
+    from skills.memory.memo import MEMORY_FILE, is_write_request, names_memory_file
+    if len(text) > 150 or is_write_request(text) or not (bare or _FILE_READ.search(text)):
+        return None
+    if MEMORY_FILE in names and _FILE_WORD.search(text) and names_memory_file(text):
+        return MEMORY_FILE
+    for name in sorted(names, key=len, reverse=True):
+        stem, dot, extension = name.rpartition(".")
+        full = re.escape(stem) + r"[\s.,]*" + re.escape(extension) if dot else re.escape(name)
+        pattern = full if not (bare or _FILE_WORD.search(text)) else f"(?:{full}|{re.escape(stem or name)})"
+        if re.search(rf"(?<!\w){pattern}(?!\w)", text, re.I):
+            return name
+    return None
+
+
+def imported_file_reply(store, name):
+    """Вміст файлу з бази знань: локально, лише читання, без моделі й без згоди на хмару."""
+    chunks = [entry["text"] for entry in store.entries()
+              if entry.get("source", {}).get("kind") == "file" and entry["source"].get("name") == name]
+    content = " ".join(" ".join(chunks).split())
+    if len(content) > SPOKEN_FILE_LIMIT:
+        content = content[:SPOKEN_FILE_LIMIT].rsplit(" ", 1)[0] + "… Це початок файлу."
+    return SkillResult(True, f"У файлі {name}: {content}", {"command_type": "knowledge_file"})
+
+
 async def _confirmed(context, description):
     return await context.confirm(ConfirmationPrompt(description, description, short_question=True))
 
@@ -110,15 +145,17 @@ async def handle_knowledge_request(request, context):
         return _cancelled()
     had_files = bool(store.imported_files())
     store.clear()
-    note = " Файли в теці лишилися: «Онови базу знань» імпортує їх знову." if had_files else ""
+    note = " Файли в теці лишилися: після перезапуску або зміни Raven прочитає їх знову." if had_files else ""
     return SkillResult(True, "Базу знань очищено." + note, {"command_type": "knowledge_clear"})
 
 
-def reference_labels(store):
-    """Назви довідок без дублів: тема запису або «файл <ім'я>» для імпортованих."""
+def reference_labels(store, *, skip=None):
+    """Назви довідок без дублів: тема запису або «файл <ім'я>» для імпортованих, крім файлу `skip`."""
     labels = []
     for entry in store.entries():
         source = entry.get("source", {})
+        if skip is not None and source.get("name") == skip:
+            continue
         label = f"файл {source['name']}" if source.get("kind") == "file" else entry["title"]
         if label not in labels:
             labels.append(label)
@@ -156,7 +193,7 @@ async def _forget(store, topic, context):
         return _cancelled()
     count = store.remove_ids({entry["id"] for entry in entries})
     from_files = any(entry.get("source", {}).get("kind") == "file" for entry in entries)
-    note = " Файл лишився в теці: видаліть його, інакше «Онови базу знань» поверне довідку." if from_files else ""
+    note = " Файл лишився в теці: видаліть його, інакше довідка повернеться після перезапуску." if from_files else ""
     return SkillResult(True, f"Видалено довідок: {count}." + note, {"command_type": "knowledge_forget"})
 
 

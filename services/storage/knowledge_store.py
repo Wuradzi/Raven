@@ -43,6 +43,24 @@ def knowledge_terms(text: str) -> set[str]:
     return {word[:STEM] for word in words if len(word) >= 3 and word not in _STOP and not word.isdigit()}
 
 
+# «Скільки мені років?» має знаходити «22 роки» (живий тест 22.12.2026). Лише для пошуку:
+# збережені ключі довідок і правила вебпошуку не змінюються.
+_YEAR_FORMS = {"рік", "роки", "років", "року", "вік", "віку"}
+_COUNT_WORDS = {"скільк", "кельки", "скельк"}  # разом із типовим спотворенням «С кельки»
+_ABOUT_USER = re.compile(r"(?<![\w'’])(?:я|мене|мені|мій|моя|моє|мої|мого|моєї|моїх|моєму|моїй|моїм)(?![\w'’])", re.I)
+_USER_WORDS = {"мій", "моя", "моє", "мої", "мого", "моєї", "моїх", "моєму", "моїй", "моїм"}
+
+
+def _search_terms(terms) -> set[str]:
+    return {"рік" if term in _YEAR_FORMS else term for term in terms}
+
+
+def _covers_personal_question(query: str, wanted: set[str], terms: set[str]) -> bool:
+    """A question about the user may rest on one keyword («Як мене звати?») if the entry has all of them."""
+    topic = wanted - _COUNT_WORDS - _USER_WORDS
+    return bool(topic) and bool(_ABOUT_USER.search(query)) and topic <= terms
+
+
 class KnowledgeError(ValueError):
     pass
 
@@ -130,16 +148,24 @@ class KnowledgeStore:
         return entry
 
     def search(self, query: str, limit: int = SEARCH_LIMIT) -> list[dict]:
-        wanted = knowledge_terms(query)
+        wanted = _search_terms(knowledge_terms(query))
         if not wanted:
             return []
         scored = []
         for entry in self.entries():
-            score = len(wanted & set(entry["terms"])) + 2 * len(wanted & knowledge_terms(entry["title"]))
-            if score >= MIN_SCORE:
+            terms = _search_terms(entry["terms"])
+            score = len(wanted & terms) + 2 * len(wanted & _search_terms(knowledge_terms(entry["title"])))
+            if score >= MIN_SCORE or _covers_personal_question(query, wanted, terms):
                 scored.append((score, entry["updated_at"], entry))
         scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
         return [entry for _score, _updated, entry in scored[:limit]]
+
+    def user_file_context(self, query: str) -> list[dict]:
+        """Short imported files for a question about the user that shares no keyword with them."""
+        if not _ABOUT_USER.search(query):
+            return []
+        files = [entry for entry in self.entries() if entry.get("source", {}).get("kind") == "file"]
+        return files if sum(len(entry["text"]) for entry in files) <= MAX_TEXT else []
 
     def matching(self, topic: str) -> list[dict]:
         """Entries whose title holds the phrase or every topic stem («кафедру» → «кафедра»)."""

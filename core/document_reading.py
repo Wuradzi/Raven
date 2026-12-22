@@ -9,7 +9,7 @@ from core.models import SkillResult
 from core.task_context import CHOICE, ORDINALS, selection_text, file_stamp
 from services.files.document_context import DocumentContext, DocumentError, SUPPORTED, read_document
 
-_VERBS = r'(?:прочитай|переглянь|подивись|відкрий і прочитай)'
+_VERBS = r'(?:прочитай(?:те)?|переглянь|подивись|відкрий і прочитай)'
 READ = re.compile(r'^(?:будь ласка[, ]+)?' + _VERBS + r'\s+(?:мені\s+)?(?:файл|документ)(?:\s+(.+?))?[.!?]*$', re.I)
 # Природні форми без слова «файл»: «прочитай тест», «що написано у файлі тест». Приймаються лише коротко, не для
 # загальних «прочитай новини»; без знайденого документа вони передаються далі як звичайна репліка.
