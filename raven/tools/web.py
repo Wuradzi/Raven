@@ -84,7 +84,7 @@ async def fetch(client: httpx.AsyncClient, url: str) -> tuple[str, str, str]:
     for _ in range(5):
         await ensure_public(url)
         try:
-            async with client.stream("GET", url, headers=AGENT, timeout=8) as response:
+            async with client.stream("GET", url, headers=AGENT, timeout=httpx.Timeout(8, connect=4)) as response:
                 if response.is_redirect:
                     url = urljoin(url, response.headers.get("location", ""))
                     continue
@@ -181,7 +181,7 @@ class Weather:
 
     async def _json(self, url: str, **parameters) -> dict:
         try:
-            response = await self._client.get(url, params=parameters, timeout=8)
+            response = await self._client.get(url, params=parameters, timeout=httpx.Timeout(8, connect=4))
             response.raise_for_status()
             return response.json()
         except (httpx.HTTPError, ValueError) as error:

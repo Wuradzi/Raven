@@ -53,8 +53,12 @@ def ssl_context() -> ssl.SSLContext:
 
 
 def http_client(**options) -> httpx.AsyncClient:
-    options.setdefault("timeout", httpx.Timeout(30, connect=8))
-    return httpx.AsyncClient(verify=ssl_context(), **options)
+    """Коротке очікування з'єднання й повтор: сервери інколи не завершують перше TLS-рукостискання.
+
+    Повторюється лише встановлення з'єднання; надісланий запит двічі не піде.
+    """
+    options.setdefault("timeout", httpx.Timeout(30, connect=4))
+    return httpx.AsyncClient(transport=httpx.AsyncHTTPTransport(verify=ssl_context(), retries=2), **options)
 
 
 def error_for(response: httpx.Response, name: str) -> LLMError:

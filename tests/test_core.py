@@ -345,3 +345,28 @@ def test_claude_request_keeps_tools_when_they_are_not_allowed():
 
     assert asyncio.run(scenario()) == [Text("Так")]
     assert seen["tool_choice"] == {"type": "none"} and seen["tools"][0]["input_schema"]["type"] == "object"
+
+
+def test_hung_handshake_is_retried():
+    """CI 23.12.2026: сервер погоди приймав TCP, але не завершував перше TLS-рукостискання."""
+    from raven.llm.base import http_client
+
+    async def scenario():
+        attempts = 0
+
+        async def serve(reader, writer):
+            nonlocal attempts
+            attempts += 1
+            if attempts == 1:
+                await asyncio.sleep(1)  # мовчимо довше за межу
+            writer.close()
+
+        server = await asyncio.start_server(serve, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with http_client(timeout=httpx.Timeout(5, connect=0.2)) as client:
+            with pytest.raises(httpx.TransportError):
+                await client.get(f"https://127.0.0.1:{port}/")
+        server.close()
+        return attempts
+
+    assert asyncio.run(scenario()) >= 2
