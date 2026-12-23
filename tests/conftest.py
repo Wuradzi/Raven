@@ -71,8 +71,8 @@ class ScriptedRouter:
     def available(self):
         return ["gemini"]
 
-    async def stream(self, messages, tools):
-        self.requests.append((json.loads(json.dumps(messages)), tools))
+    async def stream(self, messages, tools, allow_tools=True):
+        self.requests.append((json.loads(json.dumps(messages)), allow_tools))
         step = self.steps.pop(0)
         if isinstance(step, Exception):
             raise step

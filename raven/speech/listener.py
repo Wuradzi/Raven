@@ -15,6 +15,7 @@ from raven import phrases
 from raven.speech.audio import BLOCK, RATE, Microphone
 from raven.speech.barge import OverlapDetector
 from raven.speech.models import MODELS
+from raven.speech.stt import Transcript
 
 logger = logging.getLogger(__name__)
 PREROLL_BLOCKS = 14  # ~450 мс перед виявленим голосом: інакше губиться перший склад
@@ -242,7 +243,10 @@ class Listener:
             self.open_window(max(8, self._settings().followup_seconds))
             self._on_state("called")
             return
-        transcript = self._recognizer.refine(samples, heard)
+        if self.waiting_answer and phrases.consent(rest) is not None:
+            transcript = Transcript(rest, "local")  # зрозуміле «так» чи «ні» хмари не потребує
+        else:
+            transcript = self._recognizer.refine(samples, heard)
         final_called, final = phrases.strip_wake(transcript.text)
         text = final if final_called and phrases.plain(final) else transcript.text
         logger.info("phrase %.1fs engine=%s in %.2fs", len(samples) / RATE, transcript.engine,

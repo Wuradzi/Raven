@@ -53,7 +53,8 @@ class Router:
                 if settings.llm_models.get(name) and (name == "ollama" or self._secrets.get(name))]
 
     async def stream(self, messages: list[dict[str, Any]],
-                     tools: list[dict[str, Any]]) -> AsyncIterator[Text | ToolCall]:
+                     tools: list[dict[str, Any]],
+                     allow_tools: bool = True) -> AsyncIterator[Text | ToolCall]:
         """Перемикає модель лише до першого фрагмента: почуте не можна «перевідповісти»."""
         names = self.available()
         if not names:
@@ -64,7 +65,7 @@ class Router:
             ready = [name for name in names if self._blocked.get(name, 0) <= now]
             for name in ready:
                 provider = self.provider(name)
-                events = provider.stream(messages, tools)
+                events = provider.stream(messages, tools, allow_tools)
                 try:
                     first = await self._first(provider, events, LAST_EVENT_SECONDS if name == ready[-1]
                                               else FIRST_EVENT_SECONDS)

@@ -326,3 +326,22 @@ def test_long_limit_fails_fast():
     with pytest.raises(LLMError) as caught:
         asyncio.run(collect(router(lambda request: httpx.Response(429, headers={"retry-after": "600"}))))
     assert caught.value.kind == "limit" and time.monotonic() - started < 1
+
+
+def test_claude_request_keeps_tools_when_they_are_not_allowed():
+    from raven.llm.anthropic import Anthropic
+
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        return httpx.Response(200, text='data: {"type":"content_block_delta","index":0,"delta":'
+                                        '{"type":"text_delta","text":"Так"}}\n\n')
+
+    async def scenario():
+        target = Anthropic("m", "k", httpx.AsyncClient(transport=httpx.MockTransport(handler)))
+        return [event async for event in target.stream([{"role": "user", "content": "?"}],
+                                                       Bench().registry.schemas(), allow_tools=False)]
+
+    assert asyncio.run(scenario()) == [Text("Так")]
+    assert seen["tool_choice"] == {"type": "none"} and seen["tools"][0]["input_schema"]["type"] == "object"

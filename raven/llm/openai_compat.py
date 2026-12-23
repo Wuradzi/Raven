@@ -18,7 +18,8 @@ FOREIGN_SIGNATURE = {"google": {"thought_signature": "skip_thought_signature_val
 
 
 # Безкоштовний Groq приймає 8000 токенів на хвилину: довгі результати інструментів туди не влазять.
-MAX_CHARACTERS = {"groq": 9000}
+MAX_CHARACTERS = {"groq": 7000}
+EXPLAINED = {"at", "change", "muted"}
 
 
 def fit(messages: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
@@ -37,6 +38,19 @@ def fit(messages: list[dict[str, Any]], limit: int) -> list[dict[str, Any]]:
         messages = [messages[0], *messages[2:]]
         last_user -= 1
     return messages
+
+
+def compact(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Схеми без пояснень до очевидних аргументів: для Groq важить кожна тисяча символів."""
+    result = []
+    for tool in tools:
+        function = tool["function"]
+        parameters = {name: {key: value for key, value in spec.items()
+                             if key in ("type", "enum") or key == "description" and name in EXPLAINED}
+                      for name, spec in function["parameters"]["properties"].items()}
+        result.append({"type": "function", "function": {
+            **function, "parameters": {**function["parameters"], "properties": parameters}}})
+    return result
 
 
 class OpenAICompatible:
@@ -63,11 +77,14 @@ class OpenAICompatible:
         return prepared
 
     async def stream(self, messages: list[dict[str, Any]],
-                     tools: list[dict[str, Any]]) -> AsyncIterator[Text | ToolCall]:
+                     tools: list[dict[str, Any]],
+                     allow_tools: bool = True) -> AsyncIterator[Text | ToolCall]:
         messages = fit(messages, MAX_CHARACTERS.get(self.name, 200_000))
         body: dict[str, Any] = {"model": self.model, "messages": self._messages(messages), "stream": True}
         if tools:
-            body["tools"] = tools
+            body["tools"] = compact(tools) if self.name in MAX_CHARACTERS else tools
+            if not allow_tools:  # схеми лишаються: історія вже містить виклики
+                body["tool_choice"] = "none"
         headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
         calls: dict[Any, dict[str, Any]] = {}
         try:

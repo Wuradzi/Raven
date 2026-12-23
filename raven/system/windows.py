@@ -5,10 +5,11 @@ from __future__ import annotations
 import ctypes
 import json
 import os
+import re
 import time
 from pathlib import Path
 
-from raven.system.base import ActionError, App, System, normalize, run
+from raven.system.base import ActionError, App, System, run
 
 KEYS = {"play_pause": 0xB3, "next": 0xB0, "previous": 0xB1}
 WM_CLOSE = 0x0010
@@ -32,17 +33,18 @@ class Windows(System):
 
     @staticmethod
     def _windows(app: App) -> list[int]:
-        """Видимі вікна верхнього рівня, у заголовку яких є назва програми."""
+        """Видимі вікна верхнього рівня цієї програми."""
         found: list[int] = []
         user32 = ctypes.windll.user32
-        wanted = normalize(app.name)
+        # Лише власний заголовок програми: вкладка «Telegram Web» у браузері не є програмою Telegram.
+        title = re.compile(rf"(?:.* [-–—] )?{re.escape(app.name)}(?: \(\d+\))?", re.IGNORECASE | re.DOTALL)
 
         @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
         def visit(handle, _):
             if user32.IsWindowVisible(ctypes.c_void_p(handle)):
                 buffer = ctypes.create_unicode_buffer(512)
                 user32.GetWindowTextW(ctypes.c_void_p(handle), buffer, 512)
-                if f" {wanted} " in f" {normalize(buffer.value)} ":
+                if title.fullmatch(buffer.value.strip()):
                     found.append(handle)
             return True
 

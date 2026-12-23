@@ -20,7 +20,6 @@ from raven import __version__
 
 
 def _interface() -> str:
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from raven.assistant import Event
     from raven.service import Service
     from raven.ui.app import create_qt

@@ -125,7 +125,7 @@ def test_yes_without_name_while_waiting(listening):
     listener, _, _, log, say, _ = listening
     listener.waiting_answer = True
     say("Так")
-    assert log["text"] == ["Так"]
+    assert log["text"] == ["Так"] and listening[1].cloud_calls == 0
 
 
 def test_own_voice_is_not_a_command(listening):

@@ -22,6 +22,10 @@ if sys.platform == "win32":
     hidden += collect_submodules("comtypes") + ["pycaw.pycaw"]
 if sys.platform.startswith("linux"):
     hidden += ["secretstorage", "jeepney"]
+    import glob
+
+    for library in glob.glob("/usr/lib/*/libportaudio.so.2"):
+        binaries.append((library, "."))
 datas += copy_metadata("keyring")
 datas += [(str(ROOT / "LICENSE"), "."), (str(ROOT / "THIRD_PARTY.md"), ".")]
 
@@ -37,7 +41,7 @@ if sys.platform == "darwin":
     BUNDLE(folder, name="Raven.app", icon=icon, bundle_identifier="ua.raven.assistant", version=__version__,
            info_plist={
                "CFBundleDisplayName": "Raven", "CFBundleShortVersionString": __version__,
-               "LSMinimumSystemVersion": "13.0", "NSHighResolutionCapable": True,
+               "LSMinimumSystemVersion": "15.0", "NSHighResolutionCapable": True,
                "LSApplicationCategoryType": "public.app-category.productivity",
                "CFBundleDevelopmentRegion": "uk", "NSRequiresAquaSystemAppearance": False,
                "NSMicrophoneUsageDescription": "Raven слухає мікрофон, щоб розпізнавати слово «Рейвен» і твої прохання.",

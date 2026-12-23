@@ -88,6 +88,7 @@ class Service:
     def _reply_finished(self) -> None:
         """Після голосової репліки можна відповісти без слова активації."""
         if self._voice_turn:
+            self._voice_turn = False  # пізніше нагадування не має саме відкривати мікрофон
             self.listener.open_window()
 
     def _mic_state(self, state: str) -> None:
@@ -157,6 +158,7 @@ class Service:
     async def _tick(self) -> None:
         while True:
             try:
+                self.assistant.expire()
                 for item in self.store.take_due():
                     late = datetime.now().timestamp() - item.due > 120
                     lead = "Таймер" if item.kind == "timer" else "Пропущене нагадування" if late else "Нагадування"

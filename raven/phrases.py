@@ -45,6 +45,7 @@ def _sounds_like_wake(token: str) -> bool:
 
 def strip_wake(text: str) -> tuple[bool, str]:
     """(чи звернулися до Raven, решта фрази). Ім'я шукаємо лише серед перших трьох слів або останнім."""
+    text = re.sub(r"\bрей[\s,.-]+[іие]?вен\b", "Рейвен", text, flags=re.IGNORECASE)  # ім'я, розірване навпіл
     found = [(match.group(), match.start(), match.end()) for match in re.finditer(r"[\w'’ʼ]+", text)]
     for index, (word, start, end) in enumerate(found):
         if not _sounds_like_wake(word.lower()):

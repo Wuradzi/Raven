@@ -47,13 +47,15 @@ class Anthropic:
         self._headers = {"x-api-key": key, "anthropic-version": "2023-06-01"}
 
     async def stream(self, messages: list[dict[str, Any]],
-                     tools: list[dict[str, Any]]) -> AsyncIterator[Text | ToolCall]:
+                     tools: list[dict[str, Any]],
+                     allow_tools: bool = True) -> AsyncIterator[Text | ToolCall]:
         system, converted = convert(messages)
         body: dict[str, Any] = {"model": self.model, "max_tokens": 2048, "system": system, "messages": converted,
                                 "stream": True}
         if tools:
             body["tools"] = [{"name": tool["function"]["name"], "description": tool["function"]["description"],
                               "input_schema": tool["function"]["parameters"]} for tool in tools]
+            body["tool_choice"] = {"type": "auto" if allow_tools else "none"}
         calls: dict[int, dict[str, str]] = {}
         try:
             async with self._client.stream("POST", f"{URL}/messages", json=body, headers=self._headers) as response:
