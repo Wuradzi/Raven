@@ -190,7 +190,7 @@ class Service:
             return ""
 
     def close(self) -> None:
-        self.listener.stop()
+        self.listener.stop(wait=0.7)  # модель може саме завантажуватися; виходу це не має затримувати
         self.speaker.stop()
 
         async def finish() -> None:

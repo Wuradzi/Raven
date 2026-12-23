@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import os
 import sys
 
 from PySide6.QtCore import QEvent, QObject, Qt, Signal
@@ -71,7 +73,7 @@ class Application:
         self.server.newConnection.connect(self.show)
         qt.leaving.connect(self._leave)
         qt.commitDataRequest.connect(self._leave)
-        qt.aboutToQuit.connect(self.service.close)
+        qt.aboutToQuit.connect(self._hide)
         qt.setQuitOnLastWindowClosed(not tray)
         if not (hidden and tray and self.service.settings.setup_done):
             self.show()
@@ -140,6 +142,11 @@ class Application:
         self.service.warm_up()
         self.window.refresh()
 
+    def _hide(self) -> None:
+        self.window.hide()
+        if self.tray:
+            self.tray.hide()
+
     def _leave(self, *_) -> None:
         self.window.quitting = True
 
@@ -171,5 +178,7 @@ def run(hidden: bool = False) -> int:
         QMessageBox.critical(None, "Raven", f"Не вдалося запустити Raven: {error}")
         return 1
     code = qt.exec()
-    del application
-    return code
+    application.service.close()
+    logging.shutdown()
+    # Рідні потоки моделей і звуку можуть ще працювати; звичайне завершення Python чекало б на них або падало.
+    os._exit(code)

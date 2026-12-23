@@ -120,10 +120,10 @@ class Listener:
             self._thread = threading.Thread(target=self._run, daemon=True, name="raven_listener")
             self._thread.start()
 
-    def stop(self) -> None:
+    def stop(self, wait: float = 3) -> None:
         self._halt.set()
         if self._thread and self._thread is not threading.current_thread():
-            self._thread.join(3)
+            self._thread.join(wait)
         self._thread = None
 
     def open_window(self, seconds: float | None = None) -> None:
