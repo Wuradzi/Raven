@@ -5,13 +5,12 @@ from datetime import datetime
 
 import psutil
 
+from core.clock import clock_reply
 from core.models import SkillResult
 from services.platform import PlatformOperationError, resolve_platform
 from services.platform.resolver import permission_reply
 
 
-TIME_COMMANDS = {"котра година", "який час", "скажи час"}
-DATE_COMMANDS = {"яка дата", "скажи дату", "який сьогодні день"}
 SYSTEM_INFO_COMMANDS = {
     "навантаження процесора",
     "стан процесора",
@@ -22,8 +21,7 @@ SYSTEM_INFO_COMMANDS = {
 
 def can_handle(command, services):
     return (
-        command in TIME_COMMANDS
-        or command in DATE_COMMANDS
+        clock_reply(command) is not None
         or command in SYSTEM_INFO_COMMANDS
         or command in {
             "вимкни комп'ютер",
@@ -37,11 +35,9 @@ def can_handle(command, services):
 
 
 async def handle(command, context, services):
-    now = datetime.now()
-    if command in TIME_COMMANDS:
-        return SkillResult(True, f"Зараз {now:%H:%M}.", {"command_type": "time"})
-    if command in DATE_COMMANDS:
-        return SkillResult(True, f"Сьогодні {now:%d.%m.%Y}.", {"command_type": "date"})
+    clock = clock_reply(command)
+    if clock is not None:
+        return clock
     if command in SYSTEM_INFO_COMMANDS:
         cpu = await asyncio.to_thread(psutil.cpu_percent, 0.5)
         ram = psutil.virtual_memory().percent

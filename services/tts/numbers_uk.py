@@ -60,9 +60,39 @@ def _digits(fraction: str) -> str:
     return ' '.join(number_to_words(int(d)) for d in fraction) if len(fraction) > 2 else number_to_words(int(fraction))
 
 
+_HOURS = ('нульова', 'перша', 'друга', 'третя', 'четверта', "п'ята", 'шоста', 'сьома', 'восьма', "дев'ята", 'десята',
+          'одинадцята', 'дванадцята', 'тринадцята', 'чотирнадцята', "п'ятнадцята", 'шістнадцята', 'сімнадцята',
+          'вісімнадцята', "дев'ятнадцята", 'двадцята', 'двадцять перша', 'двадцять друга', 'двадцять третя')
+
+
+def _clock_words(match) -> str:
+    """«Зараз 9:05» → «Зараз дев'ята година п'ять хвилин»; лише для відповіді про поточний час."""
+    hour, minute = int(match[1]), int(match[2])
+    if hour > 23 or minute > 59:
+        return match[0]
+    words = f'Зараз {_HOURS[hour]} година'
+    return words if not minute else (words + ' ' + ' '.join(_below_thousand(minute, True)) + ' '
+                                     + _plural(minute, 'хвилина', 'хвилини', 'хвилин'))
+
+
+def _today_words(match) -> str:
+    """«Сьогодні середа, 23 грудня» → «… двадцять третє грудня»."""
+    day = int(match[2])
+    tens, unit = divmod(day, 10)
+    if not 1 <= day <= 31:
+        return match[0]
+    neuter = [hour[:-1] + 'е' for hour in _HOURS[:21]]
+    neuter[3] = 'третє'
+    word = ('тридцяте' if day == 30 else neuter[day] if day <= 20
+            else ('двадцять ' if tens == 2 else 'тридцять ') + neuter[unit])
+    return match[1] + word
+
+
 def speak_numbers(text: str) -> str:
     """Замінює цифри словами: 12:30, -5, 3,5, 20%, 15 °C, №7."""
     text = re.sub(r'(?<=\d)[ \u00a0](?=\d{3}\b)', '', text)  # 1 200 -> 1200
+    text = re.sub(r'\bЗараз (\d{1,2}):(\d{2})\b', _clock_words, text)
+    text = re.sub(r"\b(Сьогодні [\w']+, )(\d{1,2})(?= [а-яіїєґ]+ня\b| лютого\b| листопада\b)", _today_words, text)
     text = re.sub(r'(\d{1,2}):(\d{2})\b', lambda m: number_to_words(int(m[1])) + ' ' +
                   (number_to_words(int(m[2])) if m[2] != '00' else ''), text)
     text = re.sub(r'№\s*', 'номер ', text)

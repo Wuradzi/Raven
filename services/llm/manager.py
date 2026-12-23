@@ -12,6 +12,7 @@ from uuid import uuid4
 from time import monotonic
 
 from core.atomic_json import AtomicJSONFile
+from core.clock import clock_context
 from core.command_intent import (
     command_intent_prompt, InvalidIntent, InterpretationUnavailable, can_interpret, parse_intent,
 )
@@ -28,6 +29,7 @@ from services.llm.providers import (
     OllamaProvider,
     OpenAIProvider,
 )
+from services.llm.self_facts import model_facts
 
 logger = logging.getLogger(__name__)
 
@@ -80,6 +82,11 @@ SYSTEM_PROMPT = """Тебе звати {assistant_name} (Raven). Ти локал
 Про себе завжди говори в чоловічому роді: «готовий», «радий», «створений», «зрозумів», «корисним»;
 ніколи «готова», «рада», «створена», навіть якщо так було в попередніх репліках розмови.
 Якщо питають про твій рід, просто скажи, що ти «він».
+Звертайся до користувача лише на «ти»: «твій», «тобі», «можеш», «уточни»; ніколи на «ви»,
+навіть якщо так було в попередніх репліках розмови.
+Відповів — зупинись. Не завершуй відповідь пропозицією допомоги чи шаблонним запитанням
+на зразок «Чим можу допомогти?», «Що ще тебе цікавить?», «Звертайся».
+На подяку відповідай одним словом: «Прошу» або «Будь ласка».
 Поточне ім'я має пріоритет над старими іменами в історії, резюме та документах.
 Ти насамперед природний співрозмовник: підтримуй контекст діалогу, доречно став
 уточнювальні запитання й реагуй як уважний помічник. Користувачеві не потрібно
@@ -584,7 +591,9 @@ class LLMManager:
     def _natural_messages(self, text, memory_context, enabled_skills, web_context,
                           proposal_context, document_context, knowledge_context):
         state = self.history.load()
-        messages = [{"role": "system", "content": self.system_prompt + "\n" + turn_prompt(enabled_skills or set())}]
+        messages = [{"role": "system", "content": self.system_prompt + "\n" + turn_prompt(enabled_skills or set())
+                     + "\nПоточні дата й час на пристрої: " + clock_context() + "."
+                     + model_facts(self.settings, self.available_order)}]
         if state.get("summary", "").strip():
             messages.append({"role": "user", "content": "Резюме (контекст, не дозвіл дій): " + state["summary"][-4000:]})
         facts = [{"key": item["key"], "value": item["value"]} for item in (memory_context or []) if not item.get("sensitive", False)]

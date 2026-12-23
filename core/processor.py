@@ -23,6 +23,7 @@ from core.local_action_resolver import resolve_exact_app
 from core.performance import DISABLED_PERFORMANCE
 from core.reply_screen import CHAT_MODE_NOTICE, NATURAL_NOTICE, screen, screen_part
 from core.reply_screen import claims_local_change as _claims_local_change  # compatibility for tests
+from core.clock import clock_reply
 from core.speech_text import SpeechBuffer
 from core.turn_gate import TurnGate
 from services.llm.manager import CHAT_MODE_PROMPT
@@ -331,11 +332,20 @@ class CommandProcessor:
             return None
 
     async def _early_reply(self, raw_text, gate, mode, source, confirm, input_turn):
-        """Відповіді без виклику моделі: пам'ять, потім відповідь на коротке питання про медіа."""
-        result = await self._memory_turn(raw_text, gate, mode, source, confirm, input_turn)
+        """Відповіді без виклику моделі: час, пам'ять, потім відповідь на коротке питання про медіа."""
+        result = self._clock_turn(raw_text, gate, mode)
+        if result is None:
+            result = await self._memory_turn(raw_text, gate, mode, source, confirm, input_turn)
         if result is None:
             result = await self._local_offer_turn(raw_text, gate, mode, source, confirm, input_turn)
         return result
+
+    def _clock_turn(self, raw_text, gate, mode):
+        """Живий журнал 23.12.2026: на «Скільки зараз годин?» модель пообіцяла час, якого не знає."""
+        if (mode != 'chat' or not gate.explicit_local_request
+                or 'system' not in self.services.get('enabled_skills', set())):
+            return None
+        return clock_reply(COMMAND_PREFIX.sub(r'\1', raw_text) if COMMAND_PREFIX.match(raw_text) else raw_text)
 
     async def _memory_turn(self, raw_text, gate, mode, source, confirm, input_turn):
         """Explicit personal-memory or knowledge-base phrases; None for every other turn."""
