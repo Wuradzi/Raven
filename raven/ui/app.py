@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from PySide6.QtCore import QObject, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, Qt, Signal
 from PySide6.QtGui import QAction
 from PySide6.QtNetwork import QLocalServer, QLocalSocket
 from PySide6.QtWidgets import QApplication, QMenu, QMessageBox, QSystemTrayIcon
@@ -24,6 +24,17 @@ class Bridge(QObject):
     version = Signal(str)
 
 
+class QtApplication(QApplication):
+    """Cmd+Q і вимкнення системи мають справді закривати програму, а не ховати вікно в трей."""
+
+    leaving = Signal()
+
+    def event(self, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Quit:
+            self.leaving.emit()
+        return super().event(event)
+
+
 def _channel() -> str:
     import hashlib
 
@@ -41,7 +52,7 @@ def _already_running() -> bool:
 
 
 class Application:
-    def __init__(self, qt: QApplication, hidden: bool = False):
+    def __init__(self, qt: QtApplication, hidden: bool = False):
         self.qt = qt
         self.bridge = Bridge()
         self.service = Service(self.bridge.event.emit)
@@ -58,6 +69,8 @@ class Application:
         self.server.setSocketOptions(QLocalServer.SocketOption.UserAccessOption)
         self.server.listen(_channel())
         self.server.newConnection.connect(self.show)
+        qt.leaving.connect(self._leave)
+        qt.commitDataRequest.connect(self._leave)
         qt.aboutToQuit.connect(self.service.close)
         qt.setQuitOnLastWindowClosed(not tray)
         if not (hidden and tray and self.service.settings.setup_done):
@@ -127,14 +140,17 @@ class Application:
         self.service.warm_up()
         self.window.refresh()
 
-    def quit(self) -> None:
+    def _leave(self, *_) -> None:
         self.window.quitting = True
+
+    def quit(self) -> None:
+        self._leave()
         self.window.close()
         self.qt.quit()
 
 
 def create_qt() -> QApplication:
-    qt = QApplication.instance() or QApplication(sys.argv[:1])
+    qt = QApplication.instance() or QtApplication(sys.argv[:1])
     qt.setApplicationName(APP_NAME)
     qt.setApplicationVersion(__version__)
     qt.setDesktopFileName("raven")

@@ -72,3 +72,16 @@ def test_import_from_old_version(service, tmp_path):
     assert import_from(old, service.secrets, service.memory) == "Перенесено: ключів — 1, фактів — 1, документів — 1."
     assert service.secrets.get("gemini") == "abc" and service.memory.files() == ["план.md"]
     assert "Нового" in import_from(old, service.secrets, service.memory)
+
+
+def test_system_quit_closes_window_that_normally_hides(service):
+    """Cmd+Q лише ховав вікно, і програма не давала себе закрити."""
+    from PySide6.QtCore import QEvent
+
+    qt, window = create_qt(), MainWindow(service, can_hide=True)
+    window.show()
+    window.close()
+    assert not window.quitting
+    qt.leaving.connect(lambda: setattr(window, "quitting", True))
+    qt.event(QEvent(QEvent.Type.Quit))
+    assert window.quitting and window.close()

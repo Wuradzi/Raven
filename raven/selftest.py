@@ -104,7 +104,15 @@ def _documents() -> str:
 def _keychain() -> str:
     from raven.settings import Secrets
 
-    return Secrets().location.split(" /")[0]
+    class Probe(Secrets):
+        SERVICE = "Raven-selftest"  # окремо від справжніх ключів
+
+    Probe().set("groq", "probe")
+    try:
+        assert Probe().get("groq") == "probe", "записане не прочиталося"
+    finally:
+        Probe().set("groq", "")
+    return Probe().location.split(" /")[0]
 
 
 CHECKS: dict[str, Callable[[], str]] = {
