@@ -1,22 +1,56 @@
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
-testpaths = ["tests"]
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "raven-assistant"
+description = "Українськомовний голосовий асистент для macOS, Windows і Linux"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dynamic = ["version"]
+dependencies = [
+    "PySide6-Essentials>=6.8",
+    "sherpa-onnx>=2.0.4",
+    "sounddevice>=0.5",
+    "numpy>=2.0",
+    "httpx>=0.28",
+    "truststore>=0.10",
+    "keyring>=25.6",
+    "psutil>=7.0",
+    "ddgs>=9.16",
+    "pypdf>=6.0",
+    "pycaw>=20251023; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.12"]
+build = ["pyinstaller>=6.16"]
+
+[project.gui-scripts]
+raven = "raven.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "raven.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["raven*"]
 
 [tool.ruff]
+line-length = 125
 target-version = "py312"
-line-length = 100
-exclude = [".venv", "models", "data", "cache", "logs"]
 
 [tool.ruff.lint]
-select = ["E4", "E7", "E9", "F"]
+select = ["E", "F", "W", "I", "B", "UP", "C90", "ASYNC", "S602", "S604", "S605"]
 
 [tool.ruff.lint.mccabe]
-# Ratchet threshold for C901; enforced by tests/test_complexity_budget.py
-# against testing/complexity_baseline.json, not by the global select above.
-max-complexity = 10
+max-complexity = 15
 
-[tool.mypy]
-python_version = "3.12"
-ignore_missing_imports = true
-check_untyped_defs = true
-exclude = "(^|/)(\\.venv|models|data|cache|logs)/"
+[tool.ruff.lint.per-file-ignores]
+"raven/prompt.py" = ["E501"]
+# Фабрики інструментів рахують складність усіх вкладених функцій разом.
+"raven/tools/computer.py" = ["C901"]
+"raven/tools/planner.py" = ["C901"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

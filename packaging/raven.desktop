@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Raven
+GenericName=Voice assistant
+GenericName[uk]=Голосовий асистент
+Comment=Ukrainian voice assistant
+Comment[uk]=Українськомовний голосовий асистент
+Exec=raven
+Icon=raven
+Terminal=false
+Categories=Utility;
+StartupWMClass=raven

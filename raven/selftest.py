@@ -1,0 +1,134 @@
+"""Самоперевірка встановленої програми: чи все потрібне потрапило в пакет і працює на цій системі.
+
+Не чіпає даних користувача, мікрофона й ключів.
+Моделі бере з `RAVEN_MODELS`, якщо вказано. Результат — JSON, код виходу 0 або 1.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import os
+import platform
+import sys
+import tempfile
+import time
+from collections.abc import Callable
+from pathlib import Path
+
+from raven import __version__
+
+
+def _interface() -> str:
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from raven.assistant import Event
+    from raven.service import Service
+    from raven.ui.app import create_qt
+    from raven.ui.dialogs import SettingsDialog, Wizard
+    from raven.ui.window import MainWindow
+
+    qt = create_qt()
+    service = Service(lambda event: None, audio=False)
+    try:
+        window = MainWindow(service)
+        window.show()
+        window.on_event(Event("delta", "Перевірка"))
+        SettingsDialog(service, window)
+        Wizard(service, window)
+        qt.processEvents()
+        assert not window.grab().isNull()
+        return f"платформа Qt: {qt.platformName()}"
+    finally:
+        service.close()
+
+
+def _system() -> str:
+    from raven import system
+
+    current = system.current()
+    return f"{current.title}: {', '.join(sorted(current.features))}; програм знайдено: {len(current.apps())}"
+
+
+def _speech_library() -> str:
+    import sherpa_onnx
+
+    sherpa_onnx.VadModelConfig()
+    return getattr(sherpa_onnx, "__version__", "завантажено")
+
+
+def _speech_models() -> str:
+    """Повне коло «текст → голос → текст», якщо моделі вже є."""
+    from raven.speech.audio import resample
+    from raven.speech.models import MODELS
+    from raven.speech.stt import LocalSTT
+    from raven.speech.tts import Voice
+
+    if not (MODELS["voice"].ready() and MODELS["parakeet"].ready()):
+        return "пропущено: моделі ще не завантажено"
+    samples, rate = Voice().synthesize("Яка погода завтра в Луцьку?")
+    text = LocalSTT("parakeet").transcribe(resample(samples, rate, 16000))
+    assert "погода" in text.lower(), text
+    return text
+
+
+def _audio() -> str:
+    import sounddevice
+
+    return f"{sounddevice.get_portaudio_version()[1]}; пристроїв: {len(sounddevice.query_devices())}"
+
+
+def _network() -> str:
+    from raven.llm.base import http_client
+
+    async def check() -> int:
+        async with http_client() as client:
+            return (await client.get("https://api.open-meteo.com/v1/forecast?latitude=50.7&longitude=25.3")).status_code
+
+    status = asyncio.run(check())
+    assert status == 200, f"HTTP {status}"
+    return "TLS працює"
+
+
+def _search() -> str:
+    from ddgs.engines import ENGINES
+
+    assert ENGINES["text"], "немає пошукових модулів"
+    return f"пошукових модулів: {len(ENGINES['text'])}"
+
+
+def _documents() -> str:
+    import pypdf
+
+    return f"pypdf {pypdf.__version__}"
+
+
+def _keychain() -> str:
+    from raven.settings import Secrets
+
+    return Secrets().location.split(" /")[0]
+
+
+CHECKS: dict[str, Callable[[], str]] = {
+    "interface": _interface, "system": _system, "speech_library": _speech_library, "speech_models": _speech_models,
+    "audio": _audio, "network": _network, "search": _search, "documents": _documents, "keychain": _keychain}
+
+
+def run(target: str) -> int:
+    results = {}
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as home:
+        os.environ["RAVEN_HOME"] = home
+        for name, check in CHECKS.items():
+            started = time.monotonic()
+            try:
+                results[name] = {"ok": True, "detail": check()}
+            except BaseException as error:
+                results[name] = {"ok": False, "detail": f"{type(error).__name__}: {error}"[:400]}
+            results[name]["seconds"] = round(time.monotonic() - started, 2)
+    ok = all(item["ok"] for item in results.values())
+    report = json.dumps({"ok": ok, "version": __version__, "platform": platform.platform(),
+                         "frozen": bool(getattr(sys, "frozen", False)), "checks": results}, ensure_ascii=False, indent=2)
+    if target == "-":
+        print(report)
+    else:  # віконна програма Windows не має консолі
+        Path(target).write_text(report, encoding="utf-8")
+    return 0 if ok else 1
