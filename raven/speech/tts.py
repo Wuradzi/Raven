@@ -75,6 +75,10 @@ class Speaker:
             threading.Thread(target=target, daemon=True, name=f"raven{target.__name__}").start()
 
     @property
+    def player(self):
+        return self._player
+
+    @property
     def speaking(self) -> bool:
         return self._pending > 0
 

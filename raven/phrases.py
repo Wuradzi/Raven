@@ -60,6 +60,16 @@ def strip_wake(text: str) -> tuple[bool, str]:
     return False, text
 
 
+def interruption(heard: str, own: str) -> tuple[bool, str]:
+    """(чи перебили Raven, прохання після імені). `own` — те, що він зараз вимовляє сам і чує з динаміків."""
+    mine = set(tokens(own))
+    found = [match for match in re.finditer(r"[\w'’ʼ]+", heard) if match.group().lower() not in mine]
+    for match in reversed(found):
+        if _sounds_like_wake(match.group().lower()) and not any(map(_sounds_like_wake, mine)):
+            return True, heard[match.end():].strip(" ,.!?:;—-")
+    return any(match.group().lower() in STOP for match in found), ""
+
+
 def consent(text: str, question: str = "") -> bool | None:
     """True — згода, False — відмова, None — щось інше. Сумнівне ніколи не стає згодою.
 

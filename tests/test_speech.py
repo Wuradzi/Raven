@@ -10,6 +10,7 @@ import pytest
 from raven.settings import Secrets, Settings
 from raven.speech import models
 from raven.speech.audio import BLOCK, resample
+from raven.speech.barge import OverlapDetector
 from raven.speech.listener import Listener, Segmenter
 from raven.speech.normalize import for_speech
 from raven.speech.stt import CloudSTT, Recognizer, Transcript
@@ -68,8 +69,15 @@ class Ear:
         return Transcript(self.refined or heard, "local")
 
 
+class SilentPlayer:
+    paused = False
+
+    def level(self):
+        return 0.0
+
+
 class Mouth:
-    speaking, current, recent = False, "", []
+    speaking, current, recent, player = False, "", [], SilentPlayer()
 
 
 @pytest.fixture
@@ -126,6 +134,33 @@ def test_own_voice_is_not_a_command(listening):
     say("Рейвен твій голосовий асистент", overlapped=True)
     say("просто розмова", overlapped=True)
     assert log["text"] == [] and log["stop"] == 0
+
+
+def test_stop_inside_own_speech(listening):
+    """Акустична перевірка 23.12.2026: «стоп» зливався з мовою Raven в одну довгу фразу."""
+    listener, ear, mouth, log, _, _ = listening
+    segmenter = Segmenter(320, detect=lambda block: True)
+    mouth.speaking, mouth.current = True, "Вона складається з багатьох нейронів"
+    ear.heard = "складається з багатьох"
+    for block in blocks("#" * 40):
+        listener._step(segmenter, block)
+    assert log["stop"] == 0
+    ear.heard = "багатьох Рейвен стоп"
+    for block in blocks("#" * 20):
+        listener._step(segmenter, block)
+    assert log["stop"] == 1 and listener.attentive
+
+
+def test_overlap_detector_ignores_own_echo_and_notices_a_person():
+    detector, random = OverlapDetector(), np.random.default_rng(1)
+    voice = [0.02 + 0.08 * abs(random.normal()) for _ in range(400)]
+
+    def echo(index, person=0.0):
+        played = max(voice[max(0, index - 15):index + 1])
+        return detector.feed(np.full(BLOCK, 0.3 * voice[index] + person, np.float32), played)
+
+    assert not any(echo(index) for index in range(300))
+    assert any(echo(index, person=0.08) for index in range(300, 312))
 
 
 def test_interruption(listening):

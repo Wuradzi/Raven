@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 import queue
 import threading
+import time
+from collections import deque
 from collections.abc import Callable
 
 import numpy as np
@@ -90,6 +92,24 @@ class Player:
     def __init__(self, device: Callable[[], str] = lambda: ""):
         self._device = device
         self._halt = threading.Event()
+        self._paused_until = 0.0
+        self._levels: deque[tuple[float, float]] = deque(maxlen=40)
+
+    def level(self) -> float:
+        """Найбільша гучність відтвореного за останні 0,7 с: охоплює й затримку буфера."""
+        since = time.monotonic() - 0.7
+        return max((value for moment, value in list(self._levels) if moment >= since), default=0.0)
+
+    def pause(self, seconds: float) -> None:
+        """Тиша з продовженням із того самого місця; має строк, тож відповідь не зависне."""
+        self._paused_until = time.monotonic() + seconds
+
+    def resume(self) -> None:
+        self._paused_until = 0.0
+
+    @property
+    def paused(self) -> bool:
+        return time.monotonic() < self._paused_until
 
     def play(self, samples: np.ndarray, rate: int, wanted: Callable[[], bool] = lambda: True) -> None:
         if not len(samples):
@@ -102,11 +122,17 @@ class Player:
         samples = np.concatenate([samples, np.zeros(rate // 8, np.float32)]).astype(np.float32)
         with sounddevice.OutputStream(samplerate=rate, channels=1, dtype="float32", device=device) as stream:
             step = rate // 20
+            silence = np.zeros((step, 1), np.float32)
             for start in range(0, len(samples), step):
+                while self.paused and wanted() and not self._halt.is_set():
+                    stream.write(silence)
                 if self._halt.is_set() or not wanted():
                     stream.abort()
                     return
-                stream.write(samples[start:start + step].reshape(-1, 1))
+                chunk = samples[start:start + step]
+                self._levels.append((time.monotonic(), float(np.sqrt(np.mean(chunk ** 2)))))
+                stream.write(chunk.reshape(-1, 1))
 
     def stop(self) -> None:
+        self.resume()
         self._halt.set()

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import difflib
 import logging
 import queue
 import threading
@@ -14,12 +13,16 @@ import numpy as np
 
 from raven import phrases
 from raven.speech.audio import BLOCK, RATE, Microphone
+from raven.speech.barge import OverlapDetector
 from raven.speech.models import MODELS
 
 logger = logging.getLogger(__name__)
 PREROLL_BLOCKS = 14  # ~450 мс перед виявленим голосом: інакше губиться перший склад
 MAX_SECONDS = 30
 MIN_SPEECH_BLOCKS = 5
+PAUSE_SECONDS = 2.2
+CHECK_BLOCKS = 12  # поки Raven говорить, кожні ~0,4 с перевіряємо, чи його не перебивають
+TAIL_BLOCKS = 70  # ~2,2 с останнього звуку
 
 
 class Segmenter:
@@ -56,6 +59,13 @@ class Segmenter:
     @property
     def active(self) -> bool:
         return bool(self._phrase)
+
+    def tail(self) -> np.ndarray:
+        return np.concatenate(self._phrase[-TAIL_BLOCKS:])
+
+    def keep_tail(self) -> None:
+        """Відкидає накопичену власну мову Raven, лишає слова того, хто його перебив."""
+        self._phrase = self._phrase[-TAIL_BLOCKS:]
 
     def reset(self) -> None:
         self._before.clear()
@@ -94,6 +104,10 @@ class Listener:
         self.busy = False  # модель ще відповідає
         self._last_spoke = 0.0
         self._began_attentive = False
+        self._since_check = 0
+        self._overlap = OverlapDetector()
+        self._paused = False
+        self._interrupted = False  # поточна фраза вже зупинила відповідь
 
     @property
     def running(self) -> bool:
@@ -172,27 +186,57 @@ class Listener:
             self._began_attentive = self.attentive  # вікно могло закритися, поки людина ще говорить
         if segmenter.active != was_active or found:
             self._on_state("hearing" if segmenter.active else "attentive" if self.attentive else "waiting")
+        if self._speaker.speaking:
+            self._watch_overlap(block, bool(found) or not segmenter.active)
+        if segmenter.active and self._speaker.speaking and not self._interrupted:
+            self._since_check += 1
+            if self._since_check >= CHECK_BLOCKS:
+                self._since_check = 0
+                self._check_interruption(segmenter)
         if found:
             # Фраза починалася раніше, ніж закінчилася: важливо, чи Raven говорив упродовж неї.
             duration = len(found[0]) / RATE
             overlapped = self._last_spoke > time.monotonic() - duration + 0.2
             self._phrase(found[0], found[1], overlapped)
 
+    def _own_speech(self) -> str:
+        return " ".join([*self._speaker.recent, self._speaker.current])
+
+    def _watch_overlap(self, block: np.ndarray, quiet: bool) -> None:
+        player = self._speaker.player
+        if self._paused:
+            if player.paused and not quiet:
+                return
+            self._paused = False  # ніхто не звернувся: договорюємо з того ж місця
+            player.resume()
+            self._overlap.false_alarm()
+        elif self._overlap.feed(block, player.level()):
+            self._paused, self._since_check = True, 0
+            player.pause(PAUSE_SECONDS)
+
+    def _check_interruption(self, segmenter) -> None:
+        if phrases.interruption(self._recognizer.hear(segmenter.tail()), self._own_speech())[0]:
+            segmenter.keep_tail()
+            self._interrupted, self._paused = True, False
+            self._on_stop()
+            self.open_window()
+
     def _phrase(self, samples: np.ndarray, truncated: bool, overlapped: bool) -> None:
         attentive = self.attentive or self._began_attentive
+        interrupted, self._interrupted = self._interrupted, False
         started = time.monotonic()
         heard = self._recognizer.hear(samples)
-        called, rest = phrases.strip_wake(heard)
-        if overlapped or self.busy:
+        if overlapped or self.busy or interrupted:
             # Під час власної мови мікрофон чує й динаміки: реагуємо лише на явне звертання або «стоп».
-            if phrases.is_stop(heard) and not self._echo(heard):
+            called, rest = phrases.interruption(heard, self._own_speech() if overlapped or interrupted else "")
+            if called and not interrupted:
                 self._on_stop()
                 self.open_window()
-                return
-            if not called or self._echo(heard):
-                return
-            self._on_stop()
-        elif not called and not attentive:
+            if called and phrases.plain(rest) and not phrases.is_stop(rest):
+                self._on_text(rest, truncated)  # у записі є й голос Raven, тому хмарі його не шлемо
+            return
+        called, rest = phrases.strip_wake(heard)
+        if not called and not attentive:
             return
         if called and not phrases.plain(rest):
             self.open_window(max(8, self._settings().followup_seconds))
@@ -207,12 +251,3 @@ class Listener:
             self._on_text(text, truncated)
         elif called or self.waiting_answer:
             self._on_state("unclear")
-
-    def _echo(self, heard: str) -> bool:
-        """Чи це власний голос Raven, підхоплений мікрофоном."""
-        mine = phrases.plain(" ".join([*self._speaker.recent, self._speaker.current]))
-        value = phrases.plain(heard)
-        if not value or not mine:
-            return False
-        block = difflib.SequenceMatcher(None, value, mine, autojunk=False).find_longest_match()
-        return block.size >= max(4, 0.7 * len(value))

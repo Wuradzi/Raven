@@ -27,12 +27,13 @@ from raven.tools.web import ensure_public, page_text
 def test_reminders_survive_restart_and_fire_once(tmp_path):
     path = tmp_path / "r.sqlite3"
     store = Store(path)
-    store.add_reminder("чай", 1000)
-    store.add_reminder("зарядка", 1000, "daily")
+    start = datetime(2026, 12, 25, 9).timestamp()
+    store.add_reminder("чай", start)
+    store.add_reminder("зарядка", start, "daily")
     store.close()
     store = Store(path)
-    assert {item.text for item in store.take_due(1500)} == {"чай", "зарядка"}
-    assert store.take_due(1500) == []
+    assert {item.text for item in store.take_due(start + 500)} == {"чай", "зарядка"}
+    assert store.take_due(start + 500) == []
     assert [item.text for item in store.reminders()] == ["зарядка"]
 
 
