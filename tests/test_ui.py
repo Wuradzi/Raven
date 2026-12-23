@@ -85,3 +85,13 @@ def test_system_quit_closes_window_that_normally_hides(service):
     qt.leaving.connect(lambda: setattr(window, "quitting", True))
     qt.event(QEvent(QEvent.Type.Quit))
     assert window.quitting and window.close()
+
+
+def test_logo_is_packaged_and_drawn():
+    from raven.ui.style import LOGO, app_pixmap
+
+    create_qt()
+    assert LOGO.is_file()
+    image = app_pixmap(256).toImage()
+    colors = {image.pixelColor(x, y).name() for x in range(60, 200, 3) for y in range(60, 200, 3)}
+    assert len(colors) > 50  # крук, а не порожня плитка

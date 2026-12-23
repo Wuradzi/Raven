@@ -46,6 +46,9 @@ jobs:
     env:
       RAVEN_MODELS: ${{ github.workspace }}/ci-models
       RAVEN_NO_KEYCHAIN: "1"
+    defaults:
+      run:
+        shell: bash  # з pipefail: `| tee` не ховає код помилки
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -78,21 +81,25 @@ jobs:
           $p = Start-Process $raven -ArgumentList '--selftest','selftest.json' -Wait -PassThru
           Get-Content selftest.json -Encoding utf8
           if ($p.ExitCode) { throw "self-test failed" }
+          if (-not (Select-String -Quiet -SimpleMatch '"frozen": true' selftest.json)) { throw "not the installed app" }
           Start-Process "$env:LOCALAPPDATA\Programs\Raven\unins000.exe" -ArgumentList '/VERYSILENT' -Wait
           if (Test-Path $raven) { throw "uninstall left files" }
       - name: Install and self-test (Linux)
         if: runner.os == 'Linux'
         run: |
           sudo apt-get install -yq ./dist/*.deb
-          raven --download-models
-          xvfb-run -a raven --selftest | tee selftest.json
+          # Саме /usr/bin/raven з пакета: просто `raven` — це запуск із вихідного коду через pip.
+          /usr/bin/raven --download-models
+          xvfb-run -a /usr/bin/raven --selftest | tee selftest.json
           grep -q "Qt: xcb" selftest.json
+          grep -q '"frozen": true' selftest.json
           # AppImage — на чужій системі без PortAudio та Python, лише зі звичайними бібліотеками робочого столу.
           docker run --rm -v "$PWD:/work" -w /work -e RAVEN_MODELS=/work/ci-models -e RAVEN_NO_KEYCHAIN=1 \
             -e APPIMAGE_EXTRACT_AND_RUN=1 debian:12 sh -ec '
               apt-get update -q >/dev/null
-              apt-get install -yq xvfb xauth libegl1 libgl1 libfontconfig1 libdbus-1-3 libasound2 file >/dev/null
-              xvfb-run -a sh -c "./dist/*.AppImage --selftest"'
+              apt-get install -yq xvfb xauth libegl1 libgl1 libfontconfig1 libdbus-1-3 libasound2 file ca-certificates >/dev/null
+              xvfb-run -a sh -c "./dist/*.AppImage --selftest"' | tee appimage.json
+          grep -q '"frozen": true' appimage.json
       - name: Install and self-test (macOS)
         if: runner.os == 'macOS'
         run: |
@@ -102,6 +109,7 @@ jobs:
           /Applications/Raven.app/Contents/MacOS/Raven --download-models
           /Applications/Raven.app/Contents/MacOS/Raven --selftest | tee selftest.json
           grep -q "Qt: cocoa" selftest.json
+          grep -q '"frozen": true' selftest.json
           echo "Найновіша macOS, якої вимагають бібліотеки:"
           find /Applications/Raven.app -type f \( -name '*.dylib' -o -name '*.so' -o -perm +111 \) -exec otool -l {} + 2>/dev/null \
             | awk '/minos/ {print $2}' | sort -V | tail -1

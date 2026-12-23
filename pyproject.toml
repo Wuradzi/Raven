@@ -36,6 +36,9 @@ version = { attr = "raven.__version__" }
 [tool.setuptools.packages.find]
 include = ["raven*"]
 
+[tool.setuptools.package-data]
+raven = ["resources/*"]
+
 [tool.ruff]
 line-length = 125
 target-version = "py312"

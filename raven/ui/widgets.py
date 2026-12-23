@@ -8,7 +8,7 @@ import re
 import threading
 
 from PySide6.QtCore import QRectF, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QColor, QPainter, QPainterPath
 from PySide6.QtWidgets import (
     QAbstractButton,
     QHBoxLayout,
@@ -21,13 +21,13 @@ from PySide6.QtWidgets import (
 )
 
 from raven.speech.models import DownloadError, download, needed
-from raven.ui.style import STATE_COLORS, paint_raven
+from raven.ui.style import LINK, LOGO_RATIO, STATE_COLORS, TILE, paint_glow, paint_logo
 
 
 class Orb(QAbstractButton):
     """Кнопка-індикатор: колір і пульс показують, що зараз робить Raven."""
 
-    def __init__(self, size: int = 56):
+    def __init__(self, size: int = 72):
         super().__init__()
         self._size, self._state, self._phase = size, "off", 0.0
         self.setFixedSize(size, size)
@@ -53,18 +53,19 @@ class Orb(QAbstractButton):
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        color = QColor(STATE_COLORS[self._state])
         pulse = (math.sin(self._phase) + 1) / 2 if self._timer.isActive() else 0
-        glow = QColor(color)
-        glow.setAlphaF(0.16 + 0.22 * pulse)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(glow)
+        painter.setBrush(QColor(TILE))
         painter.drawEllipse(QRectF(0, 0, self._size, self._size))
-        inset = self._size * (0.13 - 0.05 * pulse)
-        painter.setBrush(QColor("#20242e"))
-        painter.drawEllipse(QRectF(inset, inset, self._size - 2 * inset, self._size - 2 * inset))
-        side = self._size * 0.46
-        paint_raven(painter, QRectF((self._size - side) / 2, (self._size - side) / 2, side, side), color)
+        inset = 5
+        side = self._size - 2 * inset
+        clip = QPainterPath()
+        clip.addEllipse(QRectF(0, 0, self._size, self._size))
+        painter.setClipPath(clip)
+        # Кільце логотипа збігається з кільцем стану, тому малюнок трохи вищий за кнопку.
+        ring = paint_logo(painter, QRectF(inset, inset, side, side * LOGO_RATIO), fill_width=True)
+        strength = {"off": 0.15, "waiting": 0.35, "attentive": 0.6}.get(self._state, 0.45 + 0.5 * pulse)
+        paint_glow(painter, ring, QColor(STATE_COLORS[self._state]), strength)
         if self.hasFocus():
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QColor("#ffffff"))
@@ -125,7 +126,7 @@ class Bubble(QWidget):
         self.set_text(self.text + part)
 
     def set_sources(self, sources: list[tuple[str, str]]) -> None:
-        links = [f"<a style='color:#8fb4ff' href='{html.escape(url, quote=True)}'>{html.escape(title[:70] or url[:70])}</a>"
+        links = [f"<a style='color:{LINK}' href='{html.escape(url, quote=True)}'>{html.escape(title[:70] or url[:70])}</a>"
                  for title, url in sources if url.startswith(("https://", "http://"))]
         self._sources.setText("Джерела: " + " · ".join(links))
         self._sources.setVisible(bool(links))

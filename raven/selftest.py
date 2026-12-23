@@ -79,13 +79,41 @@ def _audio() -> str:
 def _network() -> str:
     from raven.llm.base import http_client
 
+    address = "api.open-meteo.com"
+
     async def check() -> int:
         async with http_client() as client:
-            return (await client.get("https://api.open-meteo.com/v1/forecast?latitude=50.7&longitude=25.3")).status_code
+            return (await client.get(f"https://{address}/v1/forecast?latitude=50.7&longitude=25.3")).status_code
 
-    status = asyncio.run(check())
+    try:
+        status = asyncio.run(check())
+    except Exception as error:
+        raise AssertionError(f"{type(error).__name__}; {_diagnose(address)}") from error
     assert status == 200, f"HTTP {status}"
     return "TLS працює"
+
+
+def _diagnose(address: str) -> str:
+    """На якому кроці зникає зв'язок: адреса, TCP чи TLS."""
+    import socket
+    import ssl
+
+    steps = [f"сертифікати {ssl.get_default_verify_paths().cafile}"]
+    for host in (address, "github.com"):
+        for item in socket.getaddrinfo(host, 443, type=socket.SOCK_STREAM):
+            step, started = "TCP", time.monotonic()
+            try:
+                with socket.socket(item[0], item[1]) as raw:
+                    raw.settimeout(4)
+                    raw.connect(item[4])
+                    step = "TLS"
+                    with ssl.create_default_context().wrap_socket(raw, server_hostname=host):
+                        step = "готово"
+                result = step
+            except OSError as error:
+                result = f"{step} {type(error).__name__}"
+            steps.append(f"{host} {item[0].name} {result} {time.monotonic() - started:.1f}s")
+    return "; ".join(steps)
 
 
 def _search() -> str:
@@ -129,7 +157,7 @@ def run(target: str) -> int:
             try:
                 results[name] = {"ok": True, "detail": check()}
             except BaseException as error:
-                results[name] = {"ok": False, "detail": f"{type(error).__name__}: {error}"[:400]}
+                results[name] = {"ok": False, "detail": f"{type(error).__name__}: {error}"[:900]}
             results[name]["seconds"] = round(time.monotonic() - started, 2)
     ok = all(item["ok"] for item in results.values())
     report = json.dumps({"ok": ok, "version": __version__, "platform": platform.platform(),

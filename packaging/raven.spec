@@ -27,6 +27,7 @@ if sys.platform.startswith("linux"):
     for library in glob.glob("/usr/lib/*/libportaudio.so.2"):
         binaries.append((library, "."))
 datas += copy_metadata("keyring")
+datas += [(str(ROOT / "raven" / "resources"), "raven/resources")]
 datas += [(str(ROOT / "LICENSE"), "."), (str(ROOT / "THIRD_PARTY.md"), ".")]
 
 analysis = Analysis([str(ROOT / "packaging" / "launch.py")], pathex=[str(ROOT)], binaries=binaries, datas=datas,

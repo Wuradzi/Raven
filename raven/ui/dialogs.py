@@ -34,7 +34,7 @@ from raven.importer import import_from
 from raven.settings import VOICES
 from raven.speech import audio
 from raven.system import autostart
-from raven.ui.style import app_pixmap
+from raven.ui.style import logo_pixmap
 from raven.ui.widgets import ModelDownloader, label
 
 KEY_PAGES = {"gemini": "https://aistudio.google.com/apikey", "groq": "https://console.groq.com/keys",
@@ -205,7 +205,8 @@ class Wizard(QDialog):
         self._name, self._city = QLineEdit(settings.user_name), QLineEdit(settings.city)
         self._city.setPlaceholderText("Для погоди, наприклад Луцьк")
         logo = label()
-        logo.setPixmap(app_pixmap(96))
+        logo.setPixmap(logo_pixmap(150))
+        logo.setAlignment(Qt.AlignmentFlag.AlignCenter)
         form = QFormLayout()
         form.addRow("Як до тебе звертатися", self._name)
         form.addRow("Твоє місто", self._city)
