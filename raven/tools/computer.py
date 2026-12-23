@@ -58,7 +58,7 @@ def computer_tools(context: Context) -> list[Tool]:
         if percent is None and change is None:
             return f"Гучність {system.volume()}%."
         target = percent if percent is not None else system.volume() + change
-        if target > 0:
+        if target > 0 and (change is None or change > 0):  # «тихіше» не вмикає вимкнений звук
             system.set_muted(False)
         return f"Гучність тепер {system.set_volume(min(100, max(0, target)))}%."
 

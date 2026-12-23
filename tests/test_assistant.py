@@ -205,3 +205,12 @@ def test_step_limit_ends_loop(run):
     bench = Bench(*[[call("volume", percent=number)] for number in range(7)], "Досить.")
     assert run(bench.ask("Крути гучність")) == "Досить."
     assert bench.router.requests[-1][1] == []
+
+
+def test_quieter_does_not_unmute(run):
+    bench = Bench([call("volume", change=-10)], "Тихіше.", [call("volume", change=10)], "Гучніше.")
+    bench.system.muted = True
+    run(bench.ask("Тихіше"))
+    assert bench.system.muted is True
+    run(bench.ask("Гучніше"))
+    assert bench.system.muted is False
