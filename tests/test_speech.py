@@ -245,29 +245,50 @@ def test_stop_silences_queue_and_next_reply_works():
 
 
 # --- завантаження моделей ---
-def fake_model(content):
+def fake_model(*contents):
     import hashlib
 
-    return models.Model("m", "М", "x/file.onnx", len(content), hashlib.sha256(content).hexdigest(), ("file.onnx",))
+    sources = tuple(models.Source(f"https://x/{number}.onnx", len(content), hashlib.sha256(content).hexdigest())
+                    for number, content in enumerate(contents))
+    return models.Model("m", "М", "fake", tuple(source.name for source in sources), sources)
+
+
+def fetch(model, handler, progress=lambda done, total: None):
+    models.download(model, progress, threading.Event(), httpx.Client(transport=httpx.MockTransport(handler)))
 
 
 def test_download_resumes_and_verifies():
-    content = bytes(range(256)) * 4000
-    model = fake_model(content)
-    part = models.paths.models_dir() / "file.onnx.part"
-    part.write_bytes(content[:1000])
+    first, second = bytes(range(256)) * 4000, b"tokens"
+    model, seen = fake_model(first, second), []
+    parts = models.paths.models_dir() / ".fake.parts"
+    parts.mkdir()
+    (parts / "0.onnx").write_bytes(first[:1000])
 
     def handler(request):
+        if request.url.path == "/1.onnx":
+            return httpx.Response(200, content=second)
         assert request.headers["range"] == "bytes=1000-"
-        return httpx.Response(206, content=content[1000:])
+        return httpx.Response(206, content=first[1000:])
 
-    models.download(model, lambda done, total: None, threading.Event(), httpx.Client(transport=httpx.MockTransport(handler)))
-    assert model.ready() and not part.exists()
+    fetch(model, handler, lambda done, total: seen.append((done, total)))
+    assert model.ready() and not parts.exists()
+    assert seen[-1] == (model.size, model.size) and seen == sorted(seen)
 
 
 def test_corrupted_download_is_rejected():
     model = fake_model(b"good content")
-    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, content=b"evil content")))
     with pytest.raises(models.DownloadError, match="пошкоджено"):
-        models.download(model, lambda done, total: None, threading.Event(), client)
+        fetch(model, lambda request: httpx.Response(200, content=b"evil content"))
     assert not model.ready()
+
+
+def test_file_replaced_by_a_shorter_one_is_explained(monkeypatch):
+    """25.12.2026: автор замінив архів Parakeet, і завантаження падало з «помилкою 416»."""
+    monkeypatch.setattr(threading.Event, "wait", lambda self, timeout=None: True)
+    model = fake_model(b"0123456789")
+
+    def handler(request):
+        return httpx.Response(416) if "range" in request.headers else httpx.Response(200, content=b"01234567")
+
+    with pytest.raises(models.DownloadError, match="змінено на сервері"):
+        fetch(model, handler)
