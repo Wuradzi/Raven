@@ -18,7 +18,6 @@ import subprocess
 import sys
 import tempfile
 import threading
-import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -205,7 +204,9 @@ class Programs:
     def _save(self, path: Path, code: str) -> None:
         versions = self._versions(path)
         versions.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(path, versions / f"{time.time_ns():020d}")
+        # Номер, а не час: на Windows дві швидкі зміни мають однаковий час, і одна версія затерла б іншу.
+        number = max((int(item.name) for item in versions.iterdir() if item.name.isdigit()), default=0) + 1
+        shutil.copy2(path, versions / f"{number:020d}")
         for old in sorted(versions.iterdir())[:-KEEP_VERSIONS]:
             old.unlink()
         write_private(path, code.rstrip() + "\n")

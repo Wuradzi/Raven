@@ -34,6 +34,15 @@ def test_edit_keeps_versions_and_undo_walks_back(programs):
         programs.undo()
 
 
+def test_versions_survive_a_coarse_clock(programs, monkeypatch):
+    """Windows у CI: дві зміни за один такт годинника лишали тільки одну попередню версію."""
+    monkeypatch.setattr("time.time_ns", lambda: 1)
+    programs.create("x", "print(0)", "python")
+    for number in range(1, 5):
+        programs.edit("x", None, None, f"print({number})")
+    assert [programs.undo("x")[1] for _ in range(4)] == [f"print({number})\n" for number in (3, 2, 1, 0)]
+
+
 def test_nothing_is_overwritten_or_broken(programs):
     path = programs.create("гра", "print(1)", "python")
     with pytest.raises(ProgramError, match="уже є"):
