@@ -151,6 +151,10 @@ class System:
     def open_path(self, path: Path) -> None:
         raise NotImplementedError
 
+    def edit_text(self, path: Path) -> None:
+        """Відкрити код для читання й правок, а не запустити його."""
+        self.open_path(path)
+
     def open_url(self, url: str) -> None:
         if not webbrowser.open(url):
             raise ActionError("Не вдалося відкрити браузер.")

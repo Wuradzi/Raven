@@ -39,6 +39,8 @@ def chat() -> int:
         elif event.kind == "reply":
             print(event.text if fresh else "")
             fresh = True
+        elif event.kind == "display":
+            print(event.text)
         elif event.kind == "status":
             print(f"[{event.text}…]")
         elif event.kind == "sources":

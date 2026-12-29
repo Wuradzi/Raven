@@ -123,6 +123,22 @@ def _search() -> str:
     return f"пошукових модулів: {len(ENGINES['text'])}"
 
 
+def _programs() -> str:
+    """Вбудований Python справді запускає програму і має повну стандартну бібліотеку."""
+    from raven.programs import Programs, digest
+
+    code = ("import csv, decimal, difflib, json, random, sqlite3, statistics, sys\n"
+            "import unittest, xml.etree.ElementTree, http.server, email.mime.text, zoneinfo\n"
+            "try:\n    import tkinter\n    window = tkinter.TkVersion\nexcept ImportError:\n    window = 'немає'\n"
+            "print('Привіт', sys.version.split()[0], 'tkinter', window)\n")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        programs = Programs(Path(folder))
+        path = programs.create("перевірка", code, "python")
+        run = programs.run(path, digest(path.read_text(encoding="utf-8")))
+    assert not run.failed and run.output.startswith("Привіт"), run.output or run.text
+    return run.output.strip()
+
+
 def _documents() -> str:
     import pypdf
 
@@ -145,7 +161,8 @@ def _keychain() -> str:
 
 CHECKS: dict[str, Callable[[], str]] = {
     "interface": _interface, "system": _system, "speech_library": _speech_library, "speech_models": _speech_models,
-    "audio": _audio, "network": _network, "search": _search, "documents": _documents, "keychain": _keychain}
+    "audio": _audio, "network": _network, "search": _search, "documents": _documents, "programs": _programs,
+    "keychain": _keychain}
 
 
 def run(target: str) -> int:

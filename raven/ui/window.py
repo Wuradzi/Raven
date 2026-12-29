@@ -204,6 +204,10 @@ class MainWindow(QMainWindow):
             self._reply = self._add("assistant", "")
         self._reply.append(event.text)
 
+    def _on_display(self, event: Event) -> None:
+        self._add("assistant", event.text)
+        self._reply = None  # подальший текст — окремою реплікою під кодом
+
     def _on_status(self, event: Event) -> None:
         self._note = event.text
 

@@ -6,6 +6,7 @@ import ctypes
 import json
 import os
 import re
+import subprocess
 import time
 from pathlib import Path
 
@@ -113,3 +114,5 @@ class Windows(System):
     def open_path(self, path: Path) -> None:
         os.startfile(path)  # noqa: S606 — тип файла перевірено в інструменті
 
+    def edit_text(self, path: Path) -> None:
+        subprocess.Popen(["notepad.exe", str(path)])

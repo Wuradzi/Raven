@@ -20,7 +20,7 @@ def _words(text: str) -> list[str]:
     return [word for word in re.findall(r"[\w']+", text.lower().replace("’", "'")) if len(word) > 2]
 
 
-def _same(first: str, second: str) -> bool:
+def same_word(first: str, second: str) -> bool:
     """Форми одного слова: «кава» і «каву», «університет» і «університеті»."""
     shared = len(commonprefix([first, second]))
     return first == second or shared >= max(3, min(len(first), len(second)) - 2) and abs(len(first) - len(second)) <= 3
@@ -61,7 +61,7 @@ class Memory:
         """Рядки, де є всі змістовні слова запиту; без змістовних слів — нічого."""
         wanted = _words(query)
         return [fact for fact in self.facts()
-                if wanted and all(any(_same(word, other) for other in _words(fact)) for word in wanted)]
+                if wanted and all(any(same_word(word, other) for other in _words(fact)) for word in wanted)]
 
     def forget(self, exact: list[str]) -> int:
         """Видаляє лише ті самі рядки, які користувач бачив у запитанні."""

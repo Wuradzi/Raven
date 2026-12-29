@@ -19,6 +19,7 @@ from raven.assistant import Assistant, Event
 from raven.llm import LLMError, Router
 from raven.llm.base import http_client
 from raven.memory import Memory
+from raven.programs import Programs
 from raven.settings import Secrets, SettingsStore
 from raven.speech.audio import Player
 from raven.speech.listener import Listener
@@ -37,6 +38,7 @@ class Service:
         self.secrets = Secrets()
         self.store = Store()
         self.memory = Memory()
+        self.programs = Programs()
         self.system = system.current()
         self.audio = audio
         self._loop = asyncio.new_event_loop()
@@ -58,7 +60,8 @@ class Service:
         client = http_client()
         self.router = Router(lambda: self.settings, self.secrets, client)
         self.client = client
-        self.context = Context(self.system, self.store, self.memory, lambda: self.settings, client, self.secrets)
+        self.context = Context(self.system, self.store, self.memory, lambda: self.settings, client, self.secrets,
+                               self.programs)
         self.assistant = Assistant(self.router, build_registry(self.context), self.context, self.emit)
         self.store.purge(self.settings.keep_history_days)
         self._ticker = asyncio.create_task(self._tick())
@@ -192,6 +195,7 @@ class Service:
     def close(self) -> None:
         self.listener.stop(wait=0.7)  # модель може саме завантажуватися; виходу це не має затримувати
         self.speaker.stop()
+        self.programs.stop()
 
         async def finish() -> None:
             self._ticker.cancel()

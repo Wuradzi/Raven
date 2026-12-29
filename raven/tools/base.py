@@ -26,6 +26,7 @@ class Result:
     text: str
     untrusted: bool = False  # містить чужий текст: вебсторінку чи документ
     sources: list[tuple[str, str]] = field(default_factory=list)  # (назва, адреса)
+    display: str = ""  # показати на екрані, але не озвучувати: код, вивід програми
 
 
 @dataclass
@@ -39,11 +40,15 @@ class Tool:
     # Запитання для підтвердження; може уточнити аргументи, щоб виконати рівно те, про що спитали.
     question: Callable[[dict[str, Any]], str] | None = None
     status: str = ""
+    # Змінює лише теку програм Raven зі збереженням версій, тому чужий текст у ході підтвердження не вимагає.
+    workspace: bool = False
 
     def schema(self) -> dict[str, Any]:
         return {"type": "function", "function": {
             "name": self.name, "description": self.description,
-            "parameters": {"type": "object", "properties": self.parameters, "required": list(self.required)}}}
+            "parameters": {"type": "object", "properties": {
+                name: {key: value for key, value in spec.items() if key != "raw"}
+                for name, spec in self.parameters.items()}, "required": list(self.required)}}}
 
     def parse(self, raw: str) -> dict[str, Any]:
         try:
@@ -55,6 +60,9 @@ class Tool:
         clean: dict[str, Any] = {}
         for name, spec in self.parameters.items():
             value = values.get(name)
+            if spec.get("raw") and isinstance(value, str) and (value or name not in self.required):
+                clean[name] = value  # код: відступи й порожній рядок мають значення
+                continue
             if value is None or value == "" and name not in self.required:
                 if name in self.required:
                     raise ToolError(f"Бракує аргументу {name}.")
@@ -115,3 +123,4 @@ class Context:
     settings: Callable[[], Any]
     client: Any
     secrets: Any = None
+    programs: Any = None

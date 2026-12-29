@@ -6,6 +6,7 @@ import pytest
 from raven.assistant import Assistant
 from raven.llm import Text, ToolCall
 from raven.memory import Memory
+from raven.programs import Programs
 from raven.settings import Settings
 from raven.store import Store
 from raven.system.base import ActionError, App, System
@@ -58,6 +59,9 @@ class FakeSystem(System):
     def open_url(self, url):
         self.log.append(("url", url))
 
+    def edit_text(self, path):
+        self.log.append(("edit", path.name))
+
     def open_path(self, path):
         self.log.append(("path", path.name))
 
@@ -91,7 +95,9 @@ class Bench:
     def __init__(self, *steps, client=None):
         self.system, self.store, self.memory = FakeSystem(), Store(":memory:"), Memory()
         self.settings, self.events = Settings(), []
-        self.context = Context(self.system, self.store, self.memory, lambda: self.settings, client)
+        self.programs = Programs(self.memory.folder.parent / "programs")
+        self.context = Context(self.system, self.store, self.memory, lambda: self.settings, client,
+                               programs=self.programs)
         self.router = ScriptedRouter(*steps)
         self.registry = build_registry(self.context)
         self.assistant = Assistant(self.router, self.registry, self.context, self.events.append)

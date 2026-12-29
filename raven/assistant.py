@@ -42,7 +42,7 @@ class Pending:
 
 @dataclass
 class Event:
-    """kind: user, state, delta, sentence, reply, status, sources, confirm, confirm_closed, error, conversation."""
+    """kind: user, state, delta, display, sentence, reply, status, sources, confirm, confirm_closed, error, conversation."""
 
     kind: str
     text: str = ""
@@ -244,7 +244,7 @@ class Assistant:
         history = store.messages(HISTORY)
         available = self.router.available()
         system = system_prompt(settings, available[0] if available else "", self.context.memory,
-                               self.context.system.title, turn.spoken)
+                               self.context.system.title, turn.spoken, programs=self.context.programs)
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}, *history,
                                           {"role": "user", "content": turn.text}]
         store.add_message("user", turn.text)
@@ -355,7 +355,7 @@ class Assistant:
             if signature in turn.done:
                 return turn.done[signature]
             question = tool.question(arguments) if tool.question else ""
-            guarded = tool.risk == Risk.ACT and (turn.tainted or turn.unreliable)
+            guarded = tool.risk == Risk.ACT and (turn.unreliable or turn.tainted and not tool.workspace)
             if tool.risk == Risk.CONFIRM or guarded or self._may_leak(turn, tool, arguments):
                 turn.pending.append((tool, arguments))
                 turn.questions.append(question or self._describe(tool, arguments))
@@ -393,6 +393,8 @@ class Assistant:
         started = time.monotonic()
         try:
             result = await asyncio.wait_for(tool(arguments), TOOL_SECONDS)
+            if result.display:
+                self.emit(Event("display", result.display))
             logger.info("tool %s ok %.2fs", tool.name, time.monotonic() - started)
             return result
         except ToolError as error:

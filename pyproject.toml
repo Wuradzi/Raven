@@ -54,6 +54,7 @@ max-complexity = 15
 # Фабрики інструментів рахують складність усіх вкладених функцій разом.
 "raven/tools/computer.py" = ["C901"]
 "raven/tools/planner.py" = ["C901"]
+"raven/tools/programs.py" = ["C901"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

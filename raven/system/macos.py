@@ -117,6 +117,9 @@ class MacOS(System):
         if not path.is_file():
             raise ActionError("macOS не дала знімка: перевір дозвіл «Запис екрана» для Raven.")
 
+    def edit_text(self, path: Path) -> None:
+        run("open", "-t", str(path))
+
     def open_path(self, path: Path) -> None:
         run("open", str(path))
 

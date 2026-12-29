@@ -200,6 +200,19 @@ class Listener:
             overlapped = self._last_spoke > time.monotonic() - duration + 0.2
             self._phrase(found[0], found[1], overlapped)
 
+    @staticmethod
+    def _checked_answer(local: str, transcript: Transcript) -> Transcript:
+        """29.12.2026 хмара записала «Так» як «Ні». Для дозволу обидва розпізнавання мають збігатися."""
+        if transcript.engine != "cloud":
+            return transcript
+        cloud = phrases.strip_wake(transcript.text)[1] or transcript.text
+        if phrases.consent(local) is None and phrases.consent(cloud) is None:
+            return transcript  # це не «так» і не «ні», а нова репліка
+        answer = phrases.agreed(local, cloud)
+        if answer is None:
+            return Transcript("", "none")
+        return Transcript("Так" if answer else "Ні", "both")
+
     def _own_speech(self) -> str:
         return " ".join([*self._speaker.recent, self._speaker.current])
 
@@ -243,10 +256,9 @@ class Listener:
             self.open_window(max(8, self._settings().followup_seconds))
             self._on_state("called")
             return
-        if self.waiting_answer and phrases.consent(rest) is not None:
-            transcript = Transcript(rest, "local")  # зрозуміле «так» чи «ні» хмари не потребує
-        else:
-            transcript = self._recognizer.refine(samples, heard)
+        transcript = self._recognizer.refine(samples, heard)
+        if self.waiting_answer:
+            transcript = self._checked_answer(rest, transcript)
         final_called, final = phrases.strip_wake(transcript.text)
         text = final if final_called and phrases.plain(final) else transcript.text
         logger.info("phrase %.1fs engine=%s in %.2fs", len(samples) / RATE, transcript.engine,

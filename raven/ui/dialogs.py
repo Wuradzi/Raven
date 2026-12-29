@@ -346,7 +346,15 @@ class SettingsDialog(QDialog):
         form.addRow(self._autostart)
         if not autostart.available():
             form.addRow(label("Автозапуск доступний у встановленій програмі.", "small"))
+        programs = QPushButton("Відкрити теку програм")
+        programs.clicked.connect(self._open_programs)
+        form.addRow(programs)
         form.addRow(Importer(self._service))
+
+    def _open_programs(self) -> None:
+        folder = self._service.programs.folder
+        folder.mkdir(parents=True, exist_ok=True)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
 
     def _model(self, form: QFormLayout) -> None:
         settings = self._service.settings

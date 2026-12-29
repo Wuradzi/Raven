@@ -125,7 +125,7 @@ def test_yes_without_name_while_waiting(listening):
     listener, _, _, log, say, _ = listening
     listener.waiting_answer = True
     say("Так")
-    assert log["text"] == ["Так"] and listening[1].cloud_calls == 0
+    assert log["text"] == ["Так"]
 
 
 def test_own_voice_is_not_a_command(listening):
@@ -292,3 +292,17 @@ def test_file_replaced_by_a_shorter_one_is_explained(monkeypatch):
 
     with pytest.raises(models.DownloadError, match="змінено на сервері"):
         fetch(model, handler)
+
+
+@pytest.mark.parametrize(("local", "cloud", "said"), [
+    ("Так", "Ні", []), ("Ні", "Так", []), ("Мі.", "Так.", []), ("Так", "Так, але спочатку збережи", []),
+    ("Так", "Так.", ["Так"]), ("то", "Так.", ["Так"]), ("Ні", "Ні", ["Ні"]), ("Яка погода", "Яка погода?", ["Яка погода?"])])
+def test_permission_needs_both_recognizers(listening, local, cloud, said):
+    """29.12.2026 хмара записала «Так» як «Ні»; навпаки було б дозволом на дію."""
+    listener, ear, _, log, _, _ = listening
+    listener.waiting_answer = True
+    ear.heard = local
+    ear.refine = lambda samples, heard: Transcript(cloud, "cloud")
+    listener._phrase(np.zeros(16000, np.float32), False, False)
+    assert log["text"] == said
+    assert ("unclear" in log["state"]) is (not said)
