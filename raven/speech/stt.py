@@ -134,6 +134,7 @@ class Recognizer:
             text = self.cloud.transcribe(samples)
             if text and phrases.looks_like_speech(text):
                 return Transcript(text, "cloud")
-        if heard and phrases.looks_like_speech(heard) and (engine != "cloud" or not self.cloud.ready):
+        # Хмара недоступна або повернула шум: краще локальний текст, ніж «не розчув».
+        if heard and phrases.looks_like_speech(heard):
             return Transcript(heard, "local")
         return Transcript("", "none")

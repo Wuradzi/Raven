@@ -43,3 +43,24 @@ def test_clock():
     assert phrases.clock_answer("А скажи, котра зараз година?", now) == "Зараз 09:05."
     assert phrases.clock_answer("Який сьогодні день?", now) == "Сьогодні середа, 23 грудня."
     assert phrases.clock_answer("Котра година в Токіо?", now) is None
+
+
+@pytest.mark.parametrize("text", ["Запусти Bridge Constructor.", "Відкрий Google Chrome", "Відкрий Visual Studio Code"])
+def test_long_english_names_are_speech(text):
+    """Жива розмова 29.12.2026: такі команди двічі відкинуто як шум."""
+    assert phrases.looks_like_speech(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Звертайся, якщо ще щось знадобиться.", "Якщо потрібно ще щось — дай знати.", "Чим ще можу допомогти?",
+    "Якщо є конкретні побажання — дай знати.", "Коли будеш готовий до музики, дай знати.", "Що ще тебе цікавить?",
+    "Завжди радий допомогти!", "Звертайся!"])
+def test_template_endings(text):
+    assert phrases.is_closing(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Будь ласка.", "Що саме цікавить?", "Чим займемося?", "Дай знати Олі, що зустріч о шостій.", "Смачних круасанів.",
+    "Скажи, для якого міста.", "Якщо тісто липне, додай борошна.", "Зателефонувати їй зараз?", "Що тобі цікаво?"])
+def test_real_sentences_are_kept(text):
+    assert not phrases.is_closing(text)

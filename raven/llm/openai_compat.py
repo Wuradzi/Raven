@@ -19,6 +19,10 @@ FOREIGN_SIGNATURE = {"google": {"thought_signature": "skip_thought_signature_val
 
 # Безкоштовний Groq приймає 8000 токенів на хвилину: довгі результати інструментів туди не влазять.
 MAX_CHARACTERS = {"groq": 7000}
+# Мала модель забуває початок довгої інструкції, тому головне повторюємо наприкінці.
+REMINDER = {"groq": "Нагадування: звертайся на «ти», відповідай одним-трьома короткими реченнями, які приємно слухати. "
+                    "Без списків, нумерації, зірочок і таблиць; код — лише коли просять. Після виконаної дії просто "
+                    "скажи, що зроблено. Не закінчуй пропозицією допомоги."}
 EXPLAINED = {"at", "change", "muted"}
 
 
@@ -81,29 +85,26 @@ class OpenAICompatible:
                      allow_tools: bool = True) -> AsyncIterator[Text | ToolCall]:
         messages = fit(messages, MAX_CHARACTERS.get(self.name, 200_000))
         body: dict[str, Any] = {"model": self.model, "messages": self._messages(messages), "stream": True}
+        if self.name in REMINDER:
+            body["messages"] = [*body["messages"], {"role": "system", "content": REMINDER[self.name]}]
         if tools:
             body["tools"] = compact(tools) if self.name in MAX_CHARACTERS else tools
             if not allow_tools:  # схеми лишаються: історія вже містить виклики
                 body["tool_choice"] = "none"
         headers = {"Authorization": f"Bearer {self._key}"} if self._key else {}
         calls: dict[Any, dict[str, Any]] = {}
+        finished = False
         try:
             async with self._client.stream("POST", f"{self._url}/chat/completions", json=body,
                                            headers=headers) as response:
                 if response.status_code != 200:
                     await response.aread()
                     raise error_for(response, self.title)
-                async for line in response.aiter_lines():
-                    if not line.startswith("data:"):
-                        continue
-                    data = line[5:].strip()
-                    if data == "[DONE]":
-                        break
-                    chunk = json.loads(data)
-                    if chunk.get("error"):
-                        raise LLMError("server", f"{self.title}: помилка під час відповіді.")
-                    for choice in chunk.get("choices") or []:
+                async for chunk in self._chunks(response):
+                    finished = finished or chunk is None
+                    for choice in (chunk or {}).get("choices") or []:
                         delta = choice.get("delta") or {}
+                        finished = finished or bool(choice.get("finish_reason"))
                         if delta.get("content"):
                             yield Text(delta["content"])
                         for part in delta.get("tool_calls") or []:
@@ -112,8 +113,23 @@ class OpenAICompatible:
             raise LLMError("network", f"{self.title}: немає зв'язку.") from error
         except ValueError as error:
             raise LLMError("server", f"{self.title}: незрозуміла відповідь.") from error
+        if not finished:
+            raise LLMError("cut", f"{self.title}: відповідь обірвалася.")
         for number, call in enumerate(calls.values()):
             yield ToolCall(call["id"] or f"call_{number}", call["name"], call["arguments"], call["extra"])
+
+    async def _chunks(self, response: httpx.Response) -> AsyncIterator[dict[str, Any] | None]:
+        """Події потоку; None — явний кінець."""
+        async for line in response.aiter_lines():
+            data = line[5:].strip() if line.startswith("data:") else ""
+            if data == "[DONE]":
+                yield None
+                return
+            if data:
+                chunk = json.loads(data)
+                if chunk.get("error"):
+                    raise LLMError("server", f"{self.title}: помилка під час відповіді.")
+                yield chunk
 
     @staticmethod
     def _collect(calls: dict[Any, dict[str, Any]], part: dict[str, Any]) -> None:

@@ -28,6 +28,8 @@ CONFIRM_SECONDS = 60
 TOOL_SECONDS = 45
 FILLER_SECONDS = 6
 RESULT_LIMIT = 16_000
+CONTINUE = ("(Службове повідомлення: зв'язок обірвався, і користувач почув лише написане вище. Продовж відповідь "
+            "рівно з наступного речення, без повторів і без згадки про обрив.)")
 
 
 @dataclass
@@ -104,6 +106,13 @@ class SentenceSplitter:
         rest = "" if self._code else self._buffer.strip()
         self._buffer, self._code = "", False
         return [rest] if rest else []
+
+    def drop_unfinished(self) -> str:
+        """Недоказаний хвіст обірваної відповіді; код лишається, бо його продовжать із того ж рядка."""
+        if self._code:
+            return ""
+        rest, self._buffer = self._buffer, ""
+        return rest
 
 
 class Assistant:
@@ -281,19 +290,48 @@ class Assistant:
         self.emit(Event("reply", answer, {"provider": self.router.last_used}))
 
     async def _generate(self, messages, spoken: list[str], allow_tools: bool) -> tuple[str, list[ToolCall]]:
-        splitter, calls = SentenceSplitter(), []
+        splitter, calls, held = SentenceSplitter(), [], []
         spoken.append("")
-        async for event in self.router.stream(messages, self.registry.schemas(), allow_tools):
-            if isinstance(event, Text):
-                spoken[-1] += event.value
-                self.emit(Event("delta", event.value))
-                self._spoke = True
-                for sentence in splitter.feed(event.value):
-                    self.emit(Event("sentence", sentence))
-            else:
-                calls.append(event)
+        said = False
+
+        def say(sentence: str) -> None:
+            """Шаблонне закінчення притримуємо: якщо за ним нічого не буде, воно не прозвучить."""
+            nonlocal said
+            if said and phrases.is_closing(sentence):
+                held.append(sentence)
+                return
+            for item in [*held, sentence]:
+                self.emit(Event("sentence", item))
+            held.clear()
+            said = True
+
+        for attempt in range(2):
+            try:
+                async for event in self.router.stream(messages, self.registry.schemas(), allow_tools):
+                    if isinstance(event, Text):
+                        spoken[-1] += event.value
+                        self.emit(Event("delta", event.value))
+                        self._spoke = True
+                        for sentence in splitter.feed(event.value):
+                            say(sentence)
+                    else:
+                        calls.append(event)
+                break
+            except LLMError as error:
+                if error.kind != "cut":
+                    raise
+                logger.info("reply was cut after %d characters", len(spoken[-1]))
+                tail = splitter.drop_unfinished()
+                spoken[-1] = spoken[-1].removesuffix(tail)
+                if attempt:
+                    break  # вдруге не наполягаємо: лишаємо цілі речення, які вже є
+                if spoken[-1].strip():
+                    messages = [*messages, {"role": "assistant", "content": spoken[-1]},
+                                {"role": "user", "content": CONTINUE}]
         for sentence in splitter.flush():
-            self.emit(Event("sentence", sentence))
+            say(sentence)
+        for sentence in reversed(held):
+            spoken[-1] = spoken[-1].rstrip().removesuffix(sentence).rstrip()
         if spoken[-1].strip() and calls:
             self.emit(Event("delta", "\n"))
         return spoken[-1], calls

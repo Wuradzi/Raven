@@ -336,7 +336,7 @@ def test_claude_request_keeps_tools_when_they_are_not_allowed():
     def handler(request):
         seen.update(json.loads(request.content))
         return httpx.Response(200, text='data: {"type":"content_block_delta","index":0,"delta":'
-                                        '{"type":"text_delta","text":"Так"}}\n\n')
+                                        '{"type":"text_delta","text":"Так"}}\n\ndata: {"type":"message_stop"}\n\n')
 
     async def scenario():
         target = Anthropic("m", "k", httpx.AsyncClient(transport=httpx.MockTransport(handler)))
@@ -370,3 +370,59 @@ def test_hung_handshake_is_retried():
         return attempts
 
     assert asyncio.run(scenario()) >= 2
+
+
+def test_single_stall_does_not_banish_the_main_model(monkeypatch):
+    """Жива розмова 29.12.2026: після разової затримки Gemini ще сім реплік ішли до слабшої моделі."""
+    from raven.llm import router as module
+
+    seen, now = [], [1000.0]
+    monkeypatch.setattr(module.time, "monotonic", lambda: now[0])
+    broken = [True]
+
+    def handler(request):
+        seen.append("gemini" if "google" in request.url.host else "groq")
+        bad = seen[-1] == "gemini" and broken[0]
+        return httpx.Response(503) if bad else httpx.Response(200, text=sse(delta(content="Так")))
+
+    async def scenario():
+        target = router(handler)
+        await collect(target)  # збій, відповідає запасна
+        await collect(target)  # той самий хід: основну не чіпаємо
+        now[0] += 10
+        await collect(target)  # наступна репліка: пробуємо знову, другий збій поспіль
+        now[0] += 10
+        await collect(target)  # тепер довша пауза
+        broken[0] = False
+        now[0] += 40
+        await collect(target)
+
+    asyncio.run(scenario())
+    assert seen == ["gemini", "groq", "groq", "gemini", "groq", "groq", "gemini"]
+
+
+def test_small_model_gets_a_reminder_at_the_end():
+    bodies = {}
+
+    def handler(request):
+        bodies[request.url.host] = json.loads(request.content)["messages"]
+        return httpx.Response(503) if "google" in request.url.host else httpx.Response(200, text=sse(delta(content="ок")))
+
+    asyncio.run(collect(router(handler)))
+    assert "на «ти»" in bodies["api.groq.com"][-1]["content"]
+    assert bodies["generativelanguage.googleapis.com"][-1]["role"] == "user"
+
+
+def test_silently_cut_stream_is_an_error():
+    """Gemini 29.12.2026: 1 з 6 потоків закінчувався без finish_reason і [DONE]."""
+    body = "".join(f"data: {json.dumps(delta(content=part))}\n\n" for part in ("Готове тісто. ", "Воно заоща"))
+
+    async def scenario():
+        parts = []
+        with pytest.raises(LLMError) as caught:
+            async for event in router(lambda request: httpx.Response(200, text=body)).stream(
+                    [{"role": "user", "content": "?"}], []):
+                parts.append(event.value)
+        return parts, caught.value.kind
+
+    assert asyncio.run(scenario()) == (["Готове тісто. ", "Воно заоща"], "cut")

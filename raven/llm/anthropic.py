@@ -57,6 +57,7 @@ class Anthropic:
                               "input_schema": tool["function"]["parameters"]} for tool in tools]
             body["tool_choice"] = {"type": "auto" if allow_tools else "none"}
         calls: dict[int, dict[str, str]] = {}
+        finished = False
         try:
             async with self._client.stream("POST", f"{URL}/messages", json=body, headers=self._headers) as response:
                 if response.status_code != 200:
@@ -67,6 +68,7 @@ class Anthropic:
                         continue
                     event = json.loads(line[5:])
                     kind = event.get("type")
+                    finished = finished or kind == "message_stop"
                     if kind == "error":
                         raise LLMError("server", "Claude: помилка під час відповіді.")
                     if kind == "content_block_start" and event["content_block"]["type"] == "tool_use":
@@ -82,6 +84,8 @@ class Anthropic:
             raise LLMError("network", "Claude: немає зв'язку.") from error
         except (ValueError, KeyError) as error:
             raise LLMError("server", "Claude: незрозуміла відповідь.") from error
+        if not finished:
+            raise LLMError("cut", "Claude: відповідь обірвалася.")
         for call in calls.values():
             yield ToolCall(call["id"], call["name"], call["arguments"])
 

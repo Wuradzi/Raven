@@ -19,8 +19,9 @@ logger = logging.getLogger(__name__)
 FIRST_EVENT_SECONDS = 6
 LAST_EVENT_SECONDS = 15  # коли іншої моделі немає, чекаємо довше
 MAX_WAIT = 20
-COOLDOWN = {"auth": 600, "network": 5, "server": 45, "request": 30, "empty": 2}
-TRANSIENT = {"server", "network", "empty"}  # перевантажений сервер варто спитати ще раз майже одразу
+COOLDOWN = {"auth": 600, "network": 5, "server": 45, "request": 30, "empty": 2, "cut": 0}
+FIRST_FAILURE = 8  # разова затримка сервера: пропускаємо лише решту цього ходу, а не наступні репліки
+TRANSIENT = {"server", "network", "empty", "cut"}  # перевантажений сервер варто спитати ще раз майже одразу
 
 
 class Router:
@@ -29,6 +30,7 @@ class Router:
         self._client = client or http_client()
         self._blocked: dict[str, float] = {}
         self._transient: dict[str, bool] = {}
+        self._failures: dict[str, int] = {}
         self.last_used = ""
 
     async def close(self) -> None:
@@ -73,10 +75,15 @@ class Router:
                     await events.aclose()
                     failure = error
                     self._transient[name] = error.kind in TRANSIENT
-                    self._blocked[name] = time.monotonic() + (error.retry_after or COOLDOWN.get(error.kind, 0))
+                    self._failures[name] = self._failures.get(name, 0) + 1
+                    pause = COOLDOWN.get(error.kind, 0)
+                    if error.kind == "server" and self._failures[name] == 1:
+                        pause = FIRST_FAILURE
+                    self._blocked[name] = time.monotonic() + (error.retry_after or pause)
                     logger.info("provider %s failed: %s", name, error.kind)
                     continue
                 self.last_used = name
+                self._failures[name] = 0
                 logger.info("provider %s first event %.2fs", name, time.monotonic() - now)
                 try:
                     yield first

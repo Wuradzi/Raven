@@ -240,3 +240,30 @@ def test_untrusted_text_cannot_choose_addresses(run):
     bench.registry.tools["read_page"].run = page
     assert "evil.example" in run(bench.ask("Що нового?"))
     assert seen == ["https://ok.example/a"] and bench.assistant.pending
+
+
+def test_template_ending_is_not_spoken_or_saved(run):
+    bench = Bench(["Будь ласка. Звер", "тайся, якщо ще щось знадобиться."])
+    assert run(bench.ask("Дякую")) == "Будь ласка."
+    assert bench.store.messages()[-1]["content"] == "Будь ласка."
+    assert [event.text for event in bench.events if event.kind == "reply"] == ["Будь ласка."]
+
+
+def test_only_sentence_and_middle_sentence_stay(run):
+    bench = Bench("Звертайся!", "Перше. Якщо треба, скажи. Друге.")
+    assert run(bench.ask("Дякую")) == "Звертайся!"
+    assert run(bench.ask("Ще")) == "Перше. Якщо треба, скажи. Друге."
+
+
+def test_cut_reply_is_continued_without_the_broken_sentence(run):
+    bench = Bench(["Готове тісто підійде. Воно заоща", LLMError("cut", "")], "Розкачай його й випікай.")
+    assert run(bench.ask("Як зробити круасани?")) == "Готове тісто підійде. Розкачай його й випікай."
+    saved = bench.store.messages()
+    assert saved[-1]["content"] == "Готове тісто підійде. Розкачай його й випікай." and len(saved) == 2
+    assert bench.router.requests[1][0][-2]["content"] == "Готове тісто підійде. "
+
+
+def test_twice_cut_reply_keeps_whole_sentences(run):
+    bench = Bench(["Перше. Дру", LLMError("cut", "")], ["Друге. Тре", LLMError("cut", "")])
+    assert run(bench.ask("Розкажи")) == "Перше. Друге."
+    assert bench.store.messages()[-1]["content"] == "Перше. Друге."

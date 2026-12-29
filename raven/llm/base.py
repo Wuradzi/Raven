@@ -34,7 +34,10 @@ class ToolCall:
 
 
 class LLMError(Exception):
-    """`kind`: auth | limit | network | server | request | empty | none."""
+    """`kind`: auth | limit | network | server | request | empty | cut | none.
+
+    cut — потік закінчився без сигналу завершення: відповідь обірвана, хоча помилки не було.
+    """
 
     def __init__(self, kind: str, message: str, retry_after: float = 0):
         super().__init__(message)
