@@ -108,7 +108,7 @@ jobs:
         run: |
           hdiutil attach -nobrowse -mountpoint /tmp/raven-dmg dist/*.dmg
           ditto /tmp/raven-dmg/Raven.app /Applications/Raven.app
-          hdiutil detach /tmp/raven-dmg
+          hdiutil detach /tmp/raven-dmg || { sleep 5; hdiutil detach -force /tmp/raven-dmg; }  # образ буває ще зайнятий
           /Applications/Raven.app/Contents/MacOS/Raven --download-models
           /Applications/Raven.app/Contents/MacOS/Raven --selftest | tee selftest.json
           grep -q "Qt: cocoa" selftest.json

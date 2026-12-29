@@ -298,7 +298,7 @@ class Programs:
     def _tail(output) -> str:
         size = output.seek(0, os.SEEK_END)
         output.seek(max(0, size - 4 * OUTPUT_LIMIT))
-        return output.read().decode("utf-8", "replace")[-OUTPUT_LIMIT:]
+        return output.read().decode("utf-8", "replace").replace("\r\n", "\n")[-OUTPUT_LIMIT:]
 
     def _terminal(self, path: Path) -> None:
         command = [*interpreter(), "--pause", str(path)]
